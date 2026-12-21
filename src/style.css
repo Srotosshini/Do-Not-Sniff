@@ -1,0 +1,272 @@
+@import '@fontsource/bowlby-one/latin-400.css';
+
+:root {
+  color-scheme: dark;
+  --night: #150d18;
+  --panel: #21162a;
+  --cream: #f7ead0;
+  --flame: #ffb04a;
+  --pink: #d9798c;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--night);
+  color: var(--cream);
+  font: 16px/1.4 system-ui, sans-serif;
+}
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px 4px;
+}
+
+.label {
+  font: 24px/1 'Bowlby One', 'Arial Black', sans-serif;
+}
+
+/* A glass tube of molten wax. */
+#meter {
+  flex: 1;
+  max-width: 760px;
+  margin-inline: 0 auto;
+  height: 26px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #3a2740;
+  box-shadow: inset 0 2px 0 #0d0810;
+}
+
+#fill {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: linear-gradient(#ffd58a, var(--flame) 45%, #e8803a);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+#meter.filling {
+  box-shadow:
+    inset 0 2px 0 #0d0810,
+    0 0 0 3px var(--flame);
+}
+
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--pink);
+  color: #2a0f1c;
+  font: 600 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 2px;
+}
+
+#toggle {
+  background: #3a2740;
+  color: var(--cream);
+}
+
+#stage {
+  position: relative;
+}
+
+#stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+#focus {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  border-radius: 0;
+  background: rgb(21 13 24 / 0.55);
+  color: var(--cream);
+  font: 32px/1 'Bowlby One', 'Arial Black', sans-serif;
+}
+
+footer {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  padding: 0 16px 6px;
+}
+
+footer p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: #3a2740;
+  box-shadow: 0 3px 0 #0d0810;
+  font: 600 14px/1 system-ui, sans-serif;
+}
+
+kbd.wide {
+  margin-left: 16px;
+}
+
+#done {
+  gap: 14px;
+}
+
+/* Tuning panel: beside the shop when there is room, under it when there is not.
+   Never on top, so the effect of a slider is always in view. */
+#panel {
+  display: none;
+  flex: none;
+  width: 316px;
+  padding: 8px;
+  overflow-y: auto;
+  background: var(--panel);
+}
+
+.tuning #panel {
+  display: block;
+}
+
+@media (max-width: 999px) {
+  body {
+    flex-direction: column;
+  }
+
+  #panel {
+    width: 100%;
+    height: 42%;
+  }
+
+  .tuning #keys {
+    display: none;
+  }
+
+  .tuning footer {
+    min-height: 0;
+  }
+}
+
+.live {
+  padding: 8px 6px 12px;
+  font-size: 14px;
+}
+
+.live-bar {
+  position: relative;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #0d0810;
+}
+
+.live-bar i {
+  display: block;
+  height: 100%;
+  background: var(--flame);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.live-bar i.losing {
+  background: #ff5a4a;
+}
+
+.live-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 2px;
+  background: var(--cream);
+}
+
+.live dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 12px;
+  margin: 10px 0 0;
+}
+
+.live dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#panel textarea {
+  width: 100%;
+  height: 120px;
+  border: 0;
+  border-radius: 6px;
+  background: #0d0810;
+  color: var(--cream);
+  font: 13px/1.4 ui-monospace, monospace;
+}
+
+#panel .lil-gui {
+  --background-color: var(--panel);
+  --title-background-color: #3a2740;
+  --title-text-color: var(--cream);
+  --text-color: var(--cream);
+  --widget-color: #3a2740;
+  --hover-color: #4a3352;
+  --focus-color: #573d60;
+  --number-color: var(--flame);
+  --font-size: 13px;
+  --input-font-size: 13px;
+  --widget-height: 24px;
+  --title-height: 32px;
+  --row-height: 28px;
+  --name-width: 42%;
+  width: 100%;
+}
+
+#panel .lil-gui button {
+  min-height: 0;
+  padding: 0 8px;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+#panel .lil-gui .changed .lil-name {
+  color: var(--flame);
+}

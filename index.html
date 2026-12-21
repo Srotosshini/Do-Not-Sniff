@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Do Not Sniff</title>
+    <meta
+      name="claude:search"
+      content="Do Not Sniff, a small 3D browser game prototype in a dollhouse-style candle shop at night. The player flies a moth in a fake moustache with W, A, S and D, fills a Bliss meter near candle flames, and flaps with Space to break free of their pull. A Tuning panel has live sliders for every value. Three.js arcade game, playtest build."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="label" id="meter-label">Bliss</span>
+        <div
+          id="meter"
+          role="progressbar"
+          aria-labelledby="meter-label"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <i id="fill"></i>
+        </div>
+        <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">Tuning</button>
+      </header>
+      <div id="stage"><button id="focus" type="button" hidden>Click to play</button></div>
+      <footer>
+        <p id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly <kbd class="wide">Space</kbd> flap</p>
+        <p id="done" hidden><span id="done-text"></span> <button id="restart" type="button">Start over</button></p>
+      </footer>
+    </main>
+    <aside id="panel" aria-label="Tuning"></aside>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
