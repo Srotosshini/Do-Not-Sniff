@@ -7,37 +7,23 @@ import { Hud } from './ui/hud';
 import { TuningPanel } from './ui/tuningPanel';
 import { CandleView } from './view/candle';
 import { Effects } from './view/effects';
-import { LOOKS, useLook, type Look } from './view/looks';
-import { MOTHS, MothView, type MothKind } from './view/moth';
-import { buildShop } from './view/shop';
+import { MothView } from './view/moth';
+import { ShopView } from './view/shop';
+import { SIGN_FONT } from './view/shopArt';
 import { Stage } from './view/stage';
 
 const STEP = 1 / 120;
 
 async function start(): Promise<void> {
-  // The sign is painted onto a texture, so its fonts have to be ready first.
-  await Promise.all(
-    ["64px 'Bowlby One'", "64px 'Young Serif'", "700 64px 'Hanken Grotesk'"].map((f) => document.fonts.load(f)),
-  ).catch(() => undefined);
+  // The sign is painted onto a texture, so its font has to be ready first.
+  await document.fonts.load(`64px ${SIGN_FONT}`).catch(() => undefined);
 
   const stage = new Stage(document.getElementById('stage')!);
-  let candles: CandleView[] = [];
-  let moth: MothView;
-  let effects: Effects;
-
-  /** Rebuilds everything that is drawn. The game itself carries on untouched. */
-  function dress(shop: Look, kind: MothKind): void {
-    const ranges = effects?.showRanges ?? false;
-    useLook(shop);
-    stage.prepare(shop);
-    candles = Array.from({ length: ROOM.candles }, (_, i) => new CandleView(i));
-    moth = new MothView(kind);
-    effects = new Effects();
-    effects.showRanges = ranges;
-    stage.scene.add(buildShop(), ...candles.map((c) => c.group), moth.group, effects.group);
-    dressPage(shop);
-  }
-  setUpChoices(dress);
+  const shop = new ShopView();
+  const candles = Array.from({ length: ROOM.candles }, (_, i) => new CandleView(i));
+  const moth = new MothView();
+  const effects = new Effects();
+  stage.scene.add(shop.group, ...candles.map((c) => c.group), moth.group, effects.group);
 
   const input = new Input();
   // The panel loads any saved values, so it comes before the world.
@@ -68,10 +54,6 @@ async function start(): Promise<void> {
       if (e.type === 'flap') {
         moth.flap();
         effects.blow(e.x, e.y);
-      } else if (e.type === 'blownOut') {
-        effects.smoke(candles[e.candle].wickPosition());
-      } else if (e.type === 'relit') {
-        effects.smoke(candles[e.candle].wickPosition(), 2);
       } else if (e.type === 'singed') {
         moth.singe(Math.sign(world.moth.vx));
         effects.burst(world.moth.x, world.moth.y);
@@ -111,68 +93,30 @@ async function start(): Promise<void> {
     const x = THREE.MathUtils.lerp(previous.x, world.moth.x, blend);
     const y = THREE.MathUtils.lerp(previous.y, world.moth.y, blend);
 
-    if (world.moth.stun > 0 && (sinceTrail += dt) > 0.045) {
+    // Small things that leave the moth and the wicks at a steady rate.
+    sinceTrail += dt;
+    if (sinceTrail > 0.05) {
       sinceTrail = 0;
-      effects.puff(new THREE.Vector3(x, y, -0.1), new THREE.Vector3(0, 0.5, 0), 0.14, 0.7, '#5a4f55');
+      if (world.moth.stun > 0) effects.soot(x, y);
+      else if (Math.random() < 0.25 + Math.hypot(world.moth.vx, world.moth.vy) * 0.05) effects.dust(x, y - 0.4, 1);
+      world.candles.forEach((c, i) => {
+        if (!c.lit && tuning.candle.relightAfter - c.relightIn < 2.4) effects.smoke(candles[i].wickPosition());
+      });
     }
 
     candles.forEach((c, i) => c.update(world.candles[i], world.moth, clock, dt));
     // The nearest candle throws the shadow people notice. The rest take turns.
     candles[nearestCandle(world)].refreshShadow();
     candles[frames++ % candles.length].refreshShadow();
-    moth.update(world.moth, x, y, world.strongestPull() ?? world.nearestFlame()?.candle ?? null, clock, dt);
-    effects.update(world, x, y, dt);
+    moth.update(world.moth, x, y, world.strongestPull() ?? world.nearestFlame()?.candle ?? null, world.candles, clock, dt);
+    effects.update(world, x, y, clock, dt, stage.pixelsPerUnit);
+    shop.update(clock);
     hud.update(world, focused);
     panel.update(world, dt);
     stage.render(frame);
   });
 
   if (import.meta.env.DEV) Object.assign(window, { game: { world, tuning, stage, input } });
-}
-
-function dressPage({ page, id }: Look): void {
-  const { style } = document.documentElement;
-  document.documentElement.dataset.look = id;
-  for (const [name, value] of Object.entries(page)) style.setProperty(`--${name}`, value);
-}
-
-/** Temporary: switches for choosing an art direction. The losers get deleted. */
-function setUpChoices(dress: (shop: Look, kind: MothKind) => void): void {
-  let shop = remembered('look', LOOKS);
-  let kind = remembered('moth', MOTHS);
-  const row = <T extends { id: string; name: string }>(key: string, items: T[], chosen: () => T, choose: (item: T) => void) => {
-    const host = document.getElementById(`${key}s`)!;
-    const buttons = items.map((item) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = item.name;
-      button.addEventListener('click', () => {
-        choose(item);
-        dress(shop, kind);
-        mark();
-        try {
-          localStorage.setItem(`do-not-sniff:${key}`, item.id);
-        } catch {
-          // Not remembered, which is fine.
-        }
-      });
-      host.append(button);
-      return button;
-    });
-    const mark = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(items[i] === chosen())));
-    mark();
-  };
-  row('look', LOOKS, () => shop, (item) => (shop = item));
-  row('moth', MOTHS, () => kind, (item) => (kind = item));
-  dress(shop, kind);
-}
-
-function remembered<T extends { id: string }>(key: string, items: T[]): T {
-  try {
-    return items.find((i) => i.id === localStorage.getItem(`do-not-sniff:${key}`)) ?? items[0];
-  } catch {
-    return items[0];
-  }
 }
 
 function nearestCandle({ candles, moth }: World): number {

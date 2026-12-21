@@ -1,11 +1,11 @@
-@import '@fontsource/bowlby-one/latin-400.css';
-@import '@fontsource/young-serif/latin-400.css';
-@import '@fontsource/hanken-grotesk/latin-500.css';
-@import '@fontsource/hanken-grotesk/latin-700.css';
+@import '@fontsource/im-fell-double-pica/latin-400.css';
 
-/* --ground, --text, --track, --fill, --font and --size come from the look. */
 :root {
   color-scheme: dark;
+  --ground: #05080f;
+  --text: #dfe9f2;
+  --quiet: #8ea3bd;
+  --serif: 'IM FELL Double Pica', Georgia, serif;
 }
 
 * {
@@ -28,7 +28,7 @@ body {
   overflow: hidden;
   background: var(--ground);
   color: var(--text);
-  font: 500 16px/1.4 'Hanken Grotesk', system-ui, sans-serif;
+  font: 18px/1.4 var(--serif);
 }
 
 main {
@@ -45,38 +45,29 @@ header {
 }
 
 .label {
-  font: 700 var(--size) / 1 var(--font);
-}
-
-[data-look='clay'] .label,
-[data-look='ink'] .label {
-  font-weight: 400;
+  font: 28px/1 var(--serif);
 }
 
 #meter {
   flex: 1;
-  height: 22px;
-  border-radius: 11px;
-  background: var(--track);
-  overflow: hidden;
+  height: 10px;
+  padding: 2px;
+  border: 1px solid #3a4c68;
+  border-radius: 5px;
 }
 
 #fill {
   display: block;
   height: 100%;
-  background: var(--fill);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #c9693a, #ffc772 70%, #fff3cf);
   transform: scaleX(0);
   transform-origin: left;
 }
 
-[data-look='ink'] #meter {
-  border: 3px solid var(--text);
-  border-radius: 0;
-}
-
-[data-look='plaster'] #meter {
-  height: 6px;
-  border-radius: 3px;
+#meter.filling {
+  border-color: #ffc772;
+  box-shadow: 0 0 18px rgb(255 160 80 / 0.55);
 }
 
 button {
@@ -85,7 +76,7 @@ button {
   border: 0;
   background: none;
   color: inherit;
-  font: 500 16px/1 'Hanken Grotesk', system-ui, sans-serif;
+  font: 18px/1 var(--serif);
   cursor: pointer;
 }
 
@@ -99,26 +90,17 @@ button:focus-visible {
   outline-offset: -4px;
 }
 
-.choice {
-  display: flex;
-  align-items: center;
-  padding-right: 12px;
-}
-
-.choice span {
-  padding-right: 4px;
-  opacity: 0.7;
-}
-
-.choice button[aria-pressed='true'] {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 7px;
-}
-
 #stage {
   position: relative;
+}
+
+/* The room sinks into darkness at its edges. */
+#stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 48%, transparent 66%, var(--ground) 110%);
 }
 
 #stage canvas {
@@ -134,8 +116,8 @@ button:focus-visible {
   width: 100%;
   border-radius: 0;
   background: color-mix(in srgb, var(--ground) 45%, transparent);
-  color: #fff;
-  font: 700 34px/1 var(--font);
+  color: var(--text);
+  font: 38px/1 var(--serif);
 }
 
 footer {
@@ -154,19 +136,25 @@ footer p {
 }
 
 #restart {
-  font-weight: 700;
+  color: #ffc772;
+}
+
+#keys,
+#toggle {
+  color: var(--quiet);
 }
 
 /* Tuning panel: beside the shop when there is room, under it when there is not.
    Never on top, so the effect of a slider is always in view. */
 #panel {
   display: none;
-  color: #f1ece4;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: #dfe9f2;
   flex: none;
   width: 316px;
   padding: 8px;
   overflow-y: auto;
-  background: #26242b;
+  background: #101827;
 }
 
 .tuning #panel {
@@ -195,7 +183,7 @@ footer p {
   height: 14px;
   overflow: hidden;
   border-radius: 7px;
-  background: #141317;
+  background: #070b14;
 }
 
 .live-bar i {
@@ -215,7 +203,7 @@ footer p {
   position: absolute;
   inset: 0 auto 0 50%;
   width: 2px;
-  background: #f1ece4;
+  background: #dfe9f2;
 }
 
 .live dl {
@@ -236,19 +224,19 @@ footer p {
   height: 120px;
   border: 0;
   border-radius: 6px;
-  background: #141317;
-  color: #f1ece4;
+  background: #070b14;
+  color: #dfe9f2;
   font: 13px/1.4 ui-monospace, monospace;
 }
 
 #panel .lil-gui {
-  --background-color: #26242b;
-  --title-background-color: #3a3741;
-  --title-text-color: #f1ece4;
-  --text-color: #f1ece4;
-  --widget-color: #3a3741;
-  --hover-color: #4a4652;
-  --focus-color: #585361;
+  --background-color: #101827;
+  --title-background-color: #1e2a40;
+  --title-text-color: #dfe9f2;
+  --text-color: #dfe9f2;
+  --widget-color: #1e2a40;
+  --hover-color: #2a3954;
+  --focus-color: #35476a;
   --number-color: #ffb04a;
   --font-size: 13px;
   --input-font-size: 13px;

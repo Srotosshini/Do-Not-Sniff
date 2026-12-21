@@ -30,12 +30,13 @@ in the browser. "Copy my changes" gives you only what differs from the file.
 - `src/config.ts`: all tuning values
 - `src/game/world.ts`: the rules, with no rendering in them
 - `src/view/`: the shop, candles, moth and effects
-- `src/view/looks.ts`: the shop styles (colours, surface, light)
-- `src/view/moth.ts`: the moth designs
-
-Three shop styles and three moths can be switched under the game while the art
-direction is being chosen. The ones not picked will be deleted.
+- `src/view/mothArt.ts` and `shopArt.ts`: everything painted by hand, part by part
 - `src/ui/`: the Bliss meter and Tuning panel
+
+## Look
+
+Dark and beautiful: moonlight and shadow, with the flames as the brightest thing
+in the room. The moth is a pale luna moth. The moustache is obviously fake.
 
 ## Build order
 
