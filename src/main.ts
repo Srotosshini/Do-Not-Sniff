@@ -7,21 +7,37 @@ import { Hud } from './ui/hud';
 import { TuningPanel } from './ui/tuningPanel';
 import { CandleView } from './view/candle';
 import { Effects } from './view/effects';
-import { MothView } from './view/moth';
+import { LOOKS, useLook, type Look } from './view/looks';
+import { MOTHS, MothView, type MothKind } from './view/moth';
 import { buildShop } from './view/shop';
 import { Stage } from './view/stage';
 
 const STEP = 1 / 120;
 
 async function start(): Promise<void> {
-  // The sign is painted onto a texture, so its font has to be ready first.
-  await document.fonts.load("64px 'Bowlby One'").catch(() => undefined);
+  // The sign is painted onto a texture, so its fonts have to be ready first.
+  await Promise.all(
+    ["64px 'Bowlby One'", "64px 'Young Serif'", "700 64px 'Hanken Grotesk'"].map((f) => document.fonts.load(f)),
+  ).catch(() => undefined);
 
   const stage = new Stage(document.getElementById('stage')!);
-  const candles = Array.from({ length: ROOM.candles }, (_, i) => new CandleView(i));
-  const moth = new MothView();
-  const effects = new Effects();
-  stage.scene.add(buildShop(), ...candles.map((c) => c.group), moth.group, effects.group);
+  let candles: CandleView[] = [];
+  let moth: MothView;
+  let effects: Effects;
+
+  /** Rebuilds everything that is drawn. The game itself carries on untouched. */
+  function dress(shop: Look, kind: MothKind): void {
+    const ranges = effects?.showRanges ?? false;
+    useLook(shop);
+    stage.prepare(shop);
+    candles = Array.from({ length: ROOM.candles }, (_, i) => new CandleView(i));
+    moth = new MothView(kind);
+    effects = new Effects();
+    effects.showRanges = ranges;
+    stage.scene.add(buildShop(), ...candles.map((c) => c.group), moth.group, effects.group);
+    dressPage(shop);
+  }
+  setUpChoices(dress);
 
   const input = new Input();
   // The panel loads any saved values, so it comes before the world.
@@ -114,6 +130,51 @@ async function start(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { game: { world, tuning, stage, input } });
 }
 
+function dressPage({ page, id }: Look): void {
+  const { style } = document.documentElement;
+  document.documentElement.dataset.look = id;
+  for (const [name, value] of Object.entries(page)) style.setProperty(`--${name}`, value);
+}
+
+/** Temporary: switches for choosing an art direction. The losers get deleted. */
+function setUpChoices(dress: (shop: Look, kind: MothKind) => void): void {
+  let shop = remembered('look', LOOKS);
+  let kind = remembered('moth', MOTHS);
+  const row = <T extends { id: string; name: string }>(key: string, items: T[], chosen: () => T, choose: (item: T) => void) => {
+    const host = document.getElementById(`${key}s`)!;
+    const buttons = items.map((item) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = item.name;
+      button.addEventListener('click', () => {
+        choose(item);
+        dress(shop, kind);
+        mark();
+        try {
+          localStorage.setItem(`do-not-sniff:${key}`, item.id);
+        } catch {
+          // Not remembered, which is fine.
+        }
+      });
+      host.append(button);
+      return button;
+    });
+    const mark = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(items[i] === chosen())));
+    mark();
+  };
+  row('look', LOOKS, () => shop, (item) => (shop = item));
+  row('moth', MOTHS, () => kind, (item) => (kind = item));
+  dress(shop, kind);
+}
+
+function remembered<T extends { id: string }>(key: string, items: T[]): T {
+  try {
+    return items.find((i) => i.id === localStorage.getItem(`do-not-sniff:${key}`)) ?? items[0];
+  } catch {
+    return items[0];
+  }
+}
+
 function nearestCandle({ candles, moth }: World): number {
   const distances = candles.map((c) => Math.hypot(c.x - moth.x, c.y - moth.y));
   return distances.indexOf(Math.min(...distances));
@@ -126,7 +187,6 @@ function setUpPanelToggle(): void {
     button.setAttribute('aria-expanded', String(open));
   };
   button.addEventListener('click', () => set(!document.body.classList.contains('tuning')));
-  set(window.innerWidth >= 1200);
 }
 
 void start();

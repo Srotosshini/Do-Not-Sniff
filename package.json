@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@fontsource/bowlby-one": "^5.3.1",
+    "@fontsource/hanken-grotesk": "^5.3.1",
+    "@fontsource/young-serif": "^5.3.1",
     "lil-gui": "^0.21.0",
     "three": "^0.188.0"
   },

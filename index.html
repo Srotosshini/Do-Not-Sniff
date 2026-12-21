@@ -5,7 +5,7 @@
     <title>Do Not Sniff</title>
     <meta
       name="claude:search"
-      content="Do Not Sniff, a small 3D browser game prototype in a dollhouse-style candle shop at night. The player flies a moth in a fake moustache with W, A, S and D, fills a Bliss meter near candle flames, and flaps with Space to break free of their pull. A Tuning panel has live sliders for every value. Three.js arcade game, playtest build."
+      content="Do Not Sniff, a small 3D browser game prototype in a dollhouse-style candle shop at night. The player flies a moth in a fake moustache with W, A, S and D, fills a Bliss meter near candle flames, and flaps with Space to break free of their pull. Buttons switch between three shop styles and three moth designs, and a Tuning panel has live sliders for every value. Three.js arcade game, playtest build."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
@@ -24,11 +24,13 @@
         >
           <i id="fill"></i>
         </div>
-        <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">Tuning</button>
       </header>
       <div id="stage"><button id="focus" type="button" hidden>Click to play</button></div>
       <footer>
-        <p id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly <kbd class="wide">Space</kbd> flap</p>
+        <p id="keys">WASD to fly, Space to flap</p>
+        <div class="choice" id="looks" role="group" aria-label="Shop"><span>Shop</span></div>
+        <div class="choice" id="moths" role="group" aria-label="Moth"><span>Moth</span></div>
+        <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">Tuning</button>
         <p id="done" hidden><span id="done-text"></span> <button id="restart" type="button">Start over</button></p>
       </footer>
     </main>

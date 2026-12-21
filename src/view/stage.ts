@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROOM } from '../config';
+import type { Look } from './looks';
 
 /** The moth flies on z = 0, which faces the camera squarely. */
 export const CAMERA_Z = 17;
@@ -23,29 +24,47 @@ export class Stage {
   readonly camera = new THREE.PerspectiveCamera(35, 1, 1, 60);
   readonly renderer: THREE.WebGLRenderer;
 
+  /** Just enough night to see by when every candle is out. */
+  private readonly ambient = new THREE.HemisphereLight();
+  private readonly front = new THREE.DirectionalLight();
   private pixelRatio = Math.min(window.devicePixelRatio, 2);
   private slowFrames = 0;
   private frames = 0;
 
   constructor(private readonly host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.setPixelRatio(this.pixelRatio);
     host.append(this.renderer.domElement);
 
-    this.scene.background = new THREE.Color('#150d18');
     this.camera.position.set(0, CAMERA_Y, CAMERA_Z);
 
-    // Just enough night to see by when every candle is out.
-    this.scene.add(new THREE.HemisphereLight('#7d8fd0', '#2a1a2c', 0.55));
-    const moon = new THREE.DirectionalLight('#9db4ff', 0.45);
-    moon.position.set(-5, 9, 12);
-    this.scene.add(moon);
+    this.front.position.set(-5, 9, 12);
 
     new ResizeObserver(() => this.fit()).observe(host);
     this.fit();
+  }
+
+  /** Empties the scene and sets the light for a look. The caller then fills it again. */
+  prepare({ background, night, exposure, finish }: Look): void {
+    this.scene.traverse((o) => {
+      if (o instanceof THREE.Mesh || o instanceof THREE.LineLoop) {
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
+      }
+      if (o instanceof THREE.PointLight) o.dispose();
+    });
+    this.scene.clear();
+    this.scene.background = new THREE.Color(background);
+    this.ambient.color.set(night.sky);
+    this.ambient.groundColor.set(night.ground);
+    this.ambient.intensity = night.level;
+    this.front.color.set(night.front);
+    this.front.intensity = night.frontLevel;
+    this.scene.add(this.ambient, this.front);
+    // Printed colours must come out exactly as chosen.
+    this.renderer.toneMapping = finish === 'ink' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = exposure;
   }
 
   /** The camera never moves. It only zooms so the whole front of the shop fits. */

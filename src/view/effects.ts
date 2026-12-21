@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ROOM, tuning } from '../config';
 import type { World } from '../game/world';
-import { matte } from './shapes';
+import { look } from './looks';
 
 const PUFFS = 90;
 
@@ -27,13 +27,13 @@ export class Effects {
   private readonly gustCircle: THREE.LineLoop;
 
   constructor() {
-    this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 10), matte('#ffffff', { roughness: 1 }), PUFFS);
+    this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 10), look().finish === 'ink' ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: 1 }), PUFFS);
     this.mesh.frustumCulled = false;
     for (let i = 0; i < PUFFS; i++) this.mesh.setColorAt(i, new THREE.Color('#ffffff'));
 
     this.gust = new THREE.Mesh(
       new THREE.TorusGeometry(1, 0.03, 8, 56),
-      new THREE.MeshBasicMaterial({ color: '#fff0d6', transparent: true, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: look().page.text, transparent: true, depthWrite: false }),
     );
     this.gust.visible = false;
 
@@ -68,7 +68,7 @@ export class Effects {
         new THREE.Vector3((Math.random() - 0.5) * 0.7, 0.7 + Math.random() * 0.9, (Math.random() - 0.5) * 0.4),
         0.08 + Math.random() * 0.1,
         0.8 + Math.random() * 0.7,
-        '#c9bfc4',
+        look().smoke,
       );
     }
   }
@@ -82,7 +82,7 @@ export class Effects {
         new THREE.Vector3(Math.cos(a) * speed, Math.sin(a) * speed, 0.4),
         0.12 + Math.random() * 0.14,
         0.45 + Math.random() * 0.35,
-        i % 3 ? '#4a3f45' : '#ff9d3d',
+        i % 3 ? '#3f363b' : look().flame.outer,
       );
     }
   }
