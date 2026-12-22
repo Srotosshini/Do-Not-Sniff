@@ -44,7 +44,8 @@ export class ShopView {
       this.mists.push({ mesh: m, speed, opacity });
     }
 
-    this.flat(card([-13, -4.5, 13, 13.5], art.foreground, { detail: 78, blur: 3 }), [0, 0, FRONT_Z], 50);
+    // Nearest the camera, but drawn before the moth (10 and up) so it never hides it.
+    this.flat(card([-13, -4.5, 13, 13.5], art.foreground, { detail: 78, blur: 3 }), [0, 0, FRONT_Z], 9);
   }
 
   update(time: number): void {

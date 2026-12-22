@@ -1,176 +1,38 @@
 import { dice, type Ctx } from './paint';
 
 /**
- * The moth, painted part by part. Units match the shop, y is up, and each part's
- * origin is the point it hangs from. Right-hand parts are mirrored for the left.
+ * The moth, painted part by part: a rosy maple moth, all fluff. Units match the
+ * shop, y is up, and each part's origin is the point it hangs from. Right-hand
+ * parts are mirrored for the left.
+ *
+ * What keeps it sweet rather than eerie: a furry face with no bare mask, round
+ * eyes with warmth in them, paws instead of limbs, and no eye-like wing spots.
  */
 
-const FOREWING = new Path2D(
-  'M0.02 0.1 C0.3 0.46 0.86 0.94 1.5 1.05 C1.62 1.07 1.68 1 1.62 0.9 C1.47 0.62 1.27 0.44 1.22 0.13 C1.19 -0.1 1.08 -0.25 0.86 -0.28 C0.55 -0.32 0.22 -0.2 0.02 -0.06 Z',
-);
-const HINDWING = new Path2D(
-  'M0.02 0.02 C0.36 0.08 0.8 0.04 0.97 -0.2 C1.09 -0.4 0.95 -0.62 0.8 -0.8 C0.67 -0.97 0.63 -1.2 0.75 -1.5 C0.84 -1.72 1.02 -1.86 1.02 -2.02 C1.01 -2.14 0.84 -2.12 0.7 -1.96 C0.52 -1.74 0.46 -1.46 0.45 -1.22 C0.44 -1 0.42 -0.86 0.34 -0.74 C0.24 -0.58 0.08 -0.4 0 -0.14 Z',
-);
+const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
+const css = (rgb: number[], alpha = 1) => `rgba(${rgb.map(Math.round).join(',')},${alpha})`;
 
-function wing(c: Ctx, shape: Path2D, seed: number, reach: number, veins: [number, number, number, number][]): void {
-  const roll = dice(seed);
-
-  // A breath of light around the wing, so it lifts off the dark.
-  c.save();
-  c.shadowColor = 'rgba(170, 226, 226, 0.5)';
-  c.shadowBlur = 34;
-  c.fillStyle = '#9ed3c4';
-  c.fill(shape);
-  c.restore();
-
-  c.save();
-  c.clip(shape);
-  const base = c.createRadialGradient(0, 0, 0.04, 0, 0, reach);
-  base.addColorStop(0, '#16243f');
-  base.addColorStop(0.2, '#2f5470');
-  base.addColorStop(0.45, '#6ea5ab');
-  base.addColorStop(0.72, '#b3dccf');
-  base.addColorStop(1, '#f4fbea');
-  c.fillStyle = base;
-  c.fillRect(-0.2, -2.3, 2, 3.6);
-
-  // Wing scales: thousands of faint strokes running outwards.
-  for (let i = 0; i < 3600; i++) {
-    const a = roll(-1.75, 1.0);
-    const r = roll(0.1, reach);
-    const long = roll(0.03, 0.1);
-    const x = Math.cos(a) * r;
-    const y = Math.sin(a) * r;
-    c.strokeStyle = roll() < 0.55 ? `rgba(255,255,246,${roll(0.03, 0.13)})` : `rgba(24,52,84,${roll(0.04, 0.14)})`;
-    c.lineWidth = roll(0.003, 0.008);
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x + Math.cos(a) * long, y + Math.sin(a) * long);
-    c.stroke();
-  }
-
-  for (const [cx, cy, x, y] of veins) {
-    for (const [color, width, shift] of [
-      ['rgba(22,50,82,0.5)', 0.011, 0],
-      ['rgba(240,255,250,0.35)', 0.005, 0.01],
-    ] as const) {
-      c.strokeStyle = color;
-      c.lineWidth = width;
-      c.beginPath();
-      c.moveTo(0, shift);
-      c.quadraticCurveTo(cx, cy + shift, x, y + shift);
-      c.stroke();
-    }
-  }
-
-  // A pale margin that fades inwards, crisp only at the very edge.
-  for (const [width, alpha] of [[0.2, 0.09], [0.12, 0.14], [0.06, 0.25], [0.022, 0.95]] as const) {
-    c.strokeStyle = `rgba(250,255,240,${alpha})`;
-    c.lineWidth = width;
-    c.stroke(shape);
-  }
-  c.restore();
+/** Fur colours from shadow to light. */
+const FUR = [
+  [176, 128, 112],
+  [226, 188, 150],
+  [250, 228, 190],
+  [255, 248, 228],
+];
+function fur(light: number): number[] {
+  const at = Math.min(0.999, Math.max(0, light)) * (FUR.length - 1);
+  const i = Math.floor(at);
+  return mix(FUR[i], FUR[i + 1], at - i);
 }
 
-function eyespot(c: Ctx, x: number, y: number, r: number): void {
-  c.save();
-  c.translate(x, y);
-  c.rotate(-0.5);
-  c.scale(1.25, 0.92);
-  const disc = (radius: number, color: string, dx = 0, dy = 0) => {
-    c.fillStyle = color;
-    c.beginPath();
-    c.arc(dx, dy, radius, 0, 7);
-    c.fill();
-  };
-  c.shadowColor = 'rgba(255,220,150,0.7)';
-  c.shadowBlur = 12;
-  disc(r, '#5a2b48');
-  c.shadowBlur = 0;
-  disc(r * 0.8, '#f3cf86');
-  disc(r * 0.56, '#2a1830');
-  disc(r * 0.5, '#8fd0c8', r * 0.1, -r * 0.08);
-  disc(r * 0.4, '#1a1226', r * 0.02, r * 0.06);
-  disc(r * 0.12, '#ffffff', -r * 0.18, r * 0.22);
-  c.restore();
-}
-
-export function forewing(c: Ctx): void {
-  wing(c, FOREWING, 3, 1.75, [
-    [0.5, 0.42, 1.54, 0.94],
-    [0.55, 0.3, 1.42, 0.6],
-    [0.55, 0.18, 1.3, 0.32],
-    [0.55, 0.06, 1.24, 0.06],
-    [0.45, -0.04, 1.08, -0.2],
-    [0.3, -0.08, 0.76, -0.28],
-  ]);
-  // The wine-dark leading edge.
-  c.save();
-  c.clip(FOREWING);
-  const edge = c.createLinearGradient(0, 0, 1.6, 0.9);
-  edge.addColorStop(0, '#4a1c38');
-  edge.addColorStop(0.6, '#8a3d58');
-  edge.addColorStop(1, 'rgba(190,120,130,0.2)');
-  c.strokeStyle = edge;
-  c.lineWidth = 0.11;
-  c.stroke(new Path2D('M0 0.1 C0.3 0.47 0.86 0.96 1.52 1.07'));
-  c.restore();
-  eyespot(c, 0.86, 0.36, 0.095);
-}
-
-export function hindwing(c: Ctx): void {
-  wing(c, HINDWING, 8, 1.75, [
-    [0.5, -0.02, 0.98, -0.2],
-    [0.5, -0.16, 1.02, -0.46],
-    [0.46, -0.3, 0.9, -0.78],
-    [0.6, -0.8, 0.8, -1.86],
-    [0.5, -0.7, 0.56, -1.6],
-    [0.22, -0.34, 0.42, -0.78],
-  ]);
-  eyespot(c, 0.64, -0.3, 0.08);
-}
-
-export function antenna(c: Ctx): void {
-  const point = (t: number): [number, number] => {
-    const u = 1 - t;
-    const mix = (a: number, b: number, d: number, e: number) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * d + t * t * t * e;
-    return [mix(0, 0.03, 0.3, 0.86), mix(0, 0.42, 0.78, 0.66)];
-  };
-  c.shadowColor = 'rgba(255,236,200,0.5)';
-  c.shadowBlur = 8;
-  const barbs = 34;
-  for (let i = 2; i <= barbs; i++) {
-    const t = i / barbs;
-    const [x, y] = point(t);
-    const [x2, y2] = point(Math.min(1, t + 0.01));
-    const along = Math.atan2(y2 - y, x2 - x) || -0.35;
-    const long = 0.19 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.08)) ** 0.8;
-    for (const side of [-1, 1]) {
-      const a = along + side * 0.95;
-      c.strokeStyle = side > 0 ? '#fff6df' : '#d9c7a6';
-      c.lineWidth = 0.013;
-      c.beginPath();
-      c.moveTo(x, y);
-      c.quadraticCurveTo(x + Math.cos(a) * long * 0.6, y + Math.sin(a) * long * 0.6, x + Math.cos(a - side * 0.3) * long, y + Math.sin(a - side * 0.3) * long);
-      c.stroke();
-    }
-  }
-  c.strokeStyle = '#b48f6a';
-  c.lineWidth = 0.022;
-  c.beginPath();
-  c.moveTo(0, 0);
-  for (let i = 1; i <= 40; i++) c.lineTo(...point(i / 40));
-  c.stroke();
-}
-
-/** Tapered hairs, each drawn from its root outwards. */
+/** One soft hair, thick at the root and gone at the tip. */
 function hair(c: Ctx, x: number, y: number, angle: number, long: number, wide: number, color: string, bend = 0): void {
-  const tx = x + Math.cos(angle + bend) * long;
-  const ty = y + Math.sin(angle + bend) * long;
   const px = Math.cos(angle + Math.PI / 2) * wide;
   const py = Math.sin(angle + Math.PI / 2) * wide;
   const mx = x + Math.cos(angle) * long * 0.55;
   const my = y + Math.sin(angle) * long * 0.55;
+  const tx = x + Math.cos(angle + bend) * long;
+  const ty = y + Math.sin(angle + bend) * long;
   c.fillStyle = color;
   c.beginPath();
   c.moveTo(x - px, y - py);
@@ -179,193 +41,216 @@ function hair(c: Ctx, x: number, y: number, angle: number, long: number, wide: n
   c.fill();
 }
 
-export function abdomen(c: Ctx): void {
-  const shape = new Path2D('M-0.2 0.1 C-0.27 -0.25 -0.2 -0.72 0 -1.06 C0.2 -0.72 0.27 -0.25 0.2 0.1 Z');
-  const g = c.createLinearGradient(-0.24, 0, 0.24, 0);
-  g.addColorStop(0, '#a9a08f');
-  g.addColorStop(0.4, '#fbf2dc');
-  g.addColorStop(1, '#8b8a8e');
+/** A ball of fluff, lit from the upper left, its hairs falling outwards and down. */
+function fluff(c: Ctx, cx: number, cy: number, rx: number, ry: number, seed: number, long = 0.1): void {
+  const roll = dice(seed);
+  const paint = (u: number, v: number, stretch: number, alpha: number) => {
+    const light = 0.62 - u * 0.2 + v * 0.36 + roll(-0.1, 0.1) - Math.hypot(u, v) ** 3 * 0.16;
+    const angle = Math.atan2(v * 0.9 - 0.5, u * 1.1 + roll(-0.25, 0.25));
+    hair(c, cx + u * rx, cy + v * ry, angle, long * stretch, 0.011, css(fur(light), alpha), roll(-0.35, 0.35));
+  };
+  // The rim first, so the outline is soft.
+  for (let i = 0; i < 420; i++) {
+    const a = roll(0, Math.PI * 2);
+    const u = Math.cos(a) * 0.94;
+    const v = Math.sin(a) * 0.94;
+    const light = 0.5 - u * 0.2 + v * 0.34 + roll(-0.08, 0.08);
+    hair(c, cx + u * rx, cy + v * ry, Math.atan2(v * rx - 0.12, u * ry), long * roll(0.6, 1.05), 0.013, css(fur(light)), roll(-0.4, 0.4));
+  }
+  const g = c.createRadialGradient(cx - rx * 0.3, cy + ry * 0.4, 0, cx, cy, Math.max(rx, ry) * 1.1);
+  g.addColorStop(0, css(fur(0.98)));
+  g.addColorStop(0.6, css(fur(0.72)));
+  g.addColorStop(1, css(fur(0.36)));
   c.fillStyle = g;
+  c.beginPath();
+  c.ellipse(cx, cy, rx * 0.98, ry * 0.98, 0, 0, 7);
+  c.fill();
+  for (let i = 0; i < 1500; i++) {
+    const a = roll(0, Math.PI * 2);
+    const r = Math.sqrt(roll()) * 0.93;
+    paint(Math.cos(a) * r, Math.sin(a) * r, roll(0.5, 0.95), 0.55);
+  }
+}
+
+const FOREWING = new Path2D('M0 0.1 C0.22 0.5 0.62 0.86 1.02 0.88 C1.32 0.89 1.46 0.68 1.38 0.42 C1.3 0.12 1.08 -0.16 0.78 -0.22 C0.48 -0.27 0.18 -0.2 0 -0.08 Z');
+const HINDWING = new Path2D('M0 0.08 C0.3 0.16 0.72 0.1 0.92 -0.12 C1.08 -0.32 1 -0.62 0.76 -0.72 C0.5 -0.82 0.22 -0.64 0.08 -0.36 C0.02 -0.22 -0.02 -0.06 0 0.08 Z');
+
+/** Soft velvet wings: rose at the edge and root, cream between. */
+function wing(c: Ctx, shape: Path2D, seed: number, reach: number, from: number, to: number): void {
+  const roll = dice(seed);
+  c.save();
+  c.shadowColor = 'rgba(255, 206, 190, 0.35)';
+  c.shadowBlur = 20;
+  c.fillStyle = '#dc93a0';
   c.fill(shape);
+  c.restore();
+
   c.save();
   c.clip(shape);
-  for (let i = 0; i < 8; i++) {
-    const y = -0.12 - i * 0.12;
-    c.strokeStyle = 'rgba(104,72,84,0.5)';
-    c.lineWidth = 0.028;
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, reach);
+  g.addColorStop(0, '#b9657c');
+  g.addColorStop(0.24, '#d98a9a');
+  g.addColorStop(0.42, '#f6d3b8');
+  g.addColorStop(0.56, '#fdeccb');
+  g.addColorStop(0.7, '#f4c9b8');
+  g.addColorStop(0.84, '#df8f9f');
+  g.addColorStop(1, '#c97089');
+  c.fillStyle = g;
+  c.fillRect(-0.3, -1.2, 2.2, 2.4);
+
+  // Down: short strokes running outwards, in the colours already there.
+  for (let i = 0; i < 2600; i++) {
+    const a = roll(from, to);
+    const r = roll(0.06, reach);
+    const pale = roll() < 0.6;
+    hair(c, Math.cos(a) * r, Math.sin(a) * r, a + roll(-0.12, 0.12), roll(0.05, 0.11), 0.006, pale ? `rgba(255,246,228,${roll(0.08, 0.3)})` : `rgba(168,74,102,${roll(0.05, 0.16)})`);
+  }
+  // Barely-there veins.
+  for (let i = 1; i < 6; i++) {
+    const a = from + ((to - from) * i) / 6;
+    c.strokeStyle = 'rgba(160,78,100,0.2)';
+    c.lineWidth = 0.012;
     c.beginPath();
-    c.moveTo(-0.3, y + 0.05);
-    c.quadraticCurveTo(0, y - 0.06, 0.3, y + 0.05);
+    c.moveTo(0, 0);
+    c.quadraticCurveTo(Math.cos(a + 0.1) * reach * 0.5, Math.sin(a + 0.1) * reach * 0.5, Math.cos(a) * reach, Math.sin(a) * reach);
     c.stroke();
   }
-  c.restore();
-  const roll = dice(5);
-  for (let i = 0; i < 120; i++) {
-    const v = roll();
-    const side = roll() < 0.5 ? -1 : 1;
-    const width = 0.23 * Math.sqrt(1 - v ** 1.8);
-    hair(c, side * width * 0.94, 0.05 - v * 1.02, -Math.PI / 2 + side * roll(0.2, 0.7), roll(0.05, 0.1), 0.008, 'rgba(250,240,220,0.75)');
+  // A soft light edge.
+  for (const [width, alpha] of [[0.11, 0.16], [0.05, 0.3], [0.02, 0.7]] as const) {
+    c.strokeStyle = `rgba(255,238,220,${alpha})`;
+    c.lineWidth = width;
+    c.stroke(shape);
   }
+  c.restore();
 }
 
-export function apronFront(c: Ctx): void {
-  const cloth = new Path2D(
-    'M-0.15 0 L0.15 0 C0.16 -0.1 0.18 -0.16 0.26 -0.2 C0.33 -0.4 0.36 -0.56 0.37 -0.68 C0.24 -0.76 0.1 -0.72 0 -0.75 C-0.1 -0.72 -0.24 -0.76 -0.37 -0.68 C-0.36 -0.56 -0.33 -0.4 -0.26 -0.2 C-0.18 -0.16 -0.16 -0.1 -0.15 0 Z',
-  );
-  const g = c.createLinearGradient(-0.3, 0, 0.32, -0.7);
-  g.addColorStop(0, '#c03a4c');
-  g.addColorStop(0.5, '#96263a');
-  g.addColorStop(1, '#4e1024');
-  c.fillStyle = g;
-  c.fill(cloth);
-  c.save();
-  c.clip(cloth);
-  for (const [x, w, color] of [
-    [-0.2, 0.05, 'rgba(50,6,22,0.4)'],
-    [-0.12, 0.025, 'rgba(255,150,150,0.2)'],
-    [0.09, 0.05, 'rgba(50,6,22,0.45)'],
-    [0.16, 0.022, 'rgba(255,150,150,0.18)'],
-    [0.26, 0.05, 'rgba(40,4,18,0.45)'],
-  ] as const) {
-    c.strokeStyle = color;
-    c.lineWidth = w;
-    c.beginPath();
-    c.moveTo(x * 0.6, -0.24);
-    c.quadraticCurveTo(x * 0.9, -0.5, x * 1.25, -0.8);
-    c.stroke();
+export const forewing = (c: Ctx): void => wing(c, FOREWING, 3, 1.42, -0.42, 1.15);
+export const hindwing = (c: Ctx): void => wing(c, HINDWING, 8, 1.12, -1.75, 0.2);
+
+/** A short, plump feather. */
+export function antenna(c: Ctx): void {
+  const point = (t: number): [number, number] => {
+    const u = 1 - t;
+    const at = (b: number, d: number, e: number) => 3 * u * u * t * b + 3 * u * t * t * d + t * t * t * e;
+    return [at(0.02, 0.16, 0.5), at(0.26, 0.52, 0.52)];
+  };
+  const roll = dice(17);
+  for (let i = 8; i <= 150; i++) {
+    const t = i / 150;
+    const [x, y] = point(t);
+    const [x2, y2] = point(Math.max(0, t - 0.02));
+    const along = Math.atan2(y - y2, x - x2);
+    const long = 0.125 * Math.sin(Math.PI * Math.min(1, t * 0.82 + 0.12)) ** 0.7;
+    for (const side of [-1, 1])
+      hair(c, x, y, along + side * 0.8, long * roll(0.85, 1.1), 0.012, css(mix([226, 150, 158], [255, 232, 204], roll(0.2, 1) * (side > 0 ? 1 : 0.7))), side * -0.25);
   }
-  c.restore();
-  c.strokeStyle = 'rgba(255,214,190,0.55)';
-  c.lineWidth = 0.01;
-  c.stroke(cloth);
-  // Waist tie.
-  c.strokeStyle = '#f3e2c4';
-  c.lineWidth = 0.032;
-  c.beginPath();
-  c.moveTo(-0.27, -0.21);
-  c.quadraticCurveTo(0, -0.27, 0.27, -0.21);
-  c.stroke();
-  // Pocket, with a pencil for looking busy.
-  c.strokeStyle = '#f0b84e';
+  c.strokeStyle = '#c07f82';
   c.lineWidth = 0.026;
   c.beginPath();
-  c.moveTo(0.07, -0.42);
-  c.lineTo(0.1, -0.31);
+  c.moveTo(0, 0);
+  for (let i = 1; i <= 24; i++) c.lineTo(...point((i / 24) * 0.96));
   c.stroke();
-  c.fillStyle = '#7d1d31';
-  c.strokeStyle = 'rgba(243,226,196,0.8)';
-  c.lineWidth = 0.011;
-  const pocket = new Path2D('M-0.13 -0.38 L0.15 -0.38 L0.13 -0.55 C0.08 -0.59 -0.07 -0.59 -0.11 -0.55 Z');
-  c.fill(pocket);
-  c.stroke(pocket);
 }
 
-export function arm(c: Ctx): void {
-  c.lineWidth = 0.05;
-  c.strokeStyle = '#b9a88f';
-  const path = new Path2D('M0 0 C0.13 -0.06 0.15 -0.2 0.04 -0.3');
-  c.stroke(path);
-  c.lineWidth = 0.028;
-  c.strokeStyle = '#fbf0d8';
-  c.stroke(path);
-  c.fillStyle = '#fbf0d8';
-  c.beginPath();
-  c.ellipse(0.02, -0.32, 0.045, 0.038, 0.4, 0, 7);
-  c.fill();
-}
+export const torso = (c: Ctx): void => fluff(c, 0, 0, 0.36, 0.38, 5, 0.11);
 
-export function leg(c: Ctx): void {
-  c.strokeStyle = '#6d5a62';
-  c.lineWidth = 0.03;
-  c.stroke(new Path2D('M0 0 C0.05 -0.1 0.02 -0.2 0.04 -0.3 L0.12 -0.32'));
-}
-
-export function ruff(c: Ctx): void {
-  const roll = dice(11);
-  c.fillStyle = '#cfcabb';
-  c.beginPath();
-  c.arc(0, 0, 0.2, 0, 7);
-  c.fill();
-  const layers: [number, number, string[]][] = [
-    [0.45, 260, ['#5d7a8c', '#7f9aa3', '#68708a']],
-    [0.4, 320, ['#a9bab6', '#97aeb0', '#c2c0b2']],
-    [0.34, 380, ['#ddd8c6', '#cdcab8', '#ece4d0']],
-    [0.27, 420, ['#fffaf0', '#f4ecd9', '#e6dcc6']],
-  ];
-  for (const [reach, count, colors] of layers)
-    for (let i = 0; i < count; i++) {
-      const a = roll(0, Math.PI * 2);
-      const start = roll(0, 0.16);
-      const down = 1 - 0.22 * Math.sin(a);
-      hair(
-        c,
-        Math.cos(a) * start * 1.2,
-        Math.sin(a) * start,
-        a,
-        (reach - start) * down * roll(0.82, 1.12) * (1 + 0.2 * Math.abs(Math.cos(a))),
-        roll(0.007, 0.014),
-        colors[i % colors.length],
-        roll(-0.2, 0.2) - 0.25 * Math.cos(a),
-      );
-    }
-}
-
-export function mask(c: Ctx): void {
-  const face = new Path2D(
-    'M0 -0.37 C0.17 -0.36 0.39 -0.18 0.43 0.06 C0.46 0.28 0.27 0.4 0 0.4 C-0.27 0.4 -0.46 0.28 -0.43 0.06 C-0.39 -0.18 -0.17 -0.36 0 -0.37 Z',
-  );
-  c.save();
-  c.shadowColor = 'rgba(214,240,240,0.55)';
-  c.shadowBlur = 22;
-  c.fillStyle = '#ffffff';
-  c.fill(face);
-  c.restore();
-  const g = c.createRadialGradient(-0.08, 0.14, 0.05, 0, 0.02, 0.5);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.6, '#f6f5ee');
-  g.addColorStop(0.86, '#cfd9da');
-  g.addColorStop(1, '#8ea3b4');
-  c.fillStyle = g;
-  c.fill(face);
-  // A tuft where the antennae grow.
-  const roll = dice(21);
-  for (let i = 0; i < 90; i++) {
-    const x = roll(-0.17, 0.17);
-    hair(c, x, 0.36 - Math.abs(x) * 0.25, Math.PI / 2 - x * 3.4 + roll(-0.3, 0.3), roll(0.06, 0.15), 0.008, i % 3 ? '#f4eddc' : '#b9c3c2');
+export function head(c: Ctx): void {
+  fluff(c, 0, 0, 0.47, 0.4, 11, 0.1);
+  // A tuft on top.
+  const roll = dice(23);
+  for (let i = 0; i < 60; i++) {
+    const x = roll(-0.1, 0.1);
+    hair(c, x, 0.36, Math.PI / 2 - x * 5 + roll(-0.2, 0.2), roll(0.08, 0.17), 0.013, css(fur(roll(0.7, 1))), roll(-0.4, 0.4));
   }
-  // The faintest blush. It knows what it did.
-  c.save();
-  c.clip(face);
   for (const side of [-1, 1]) {
-    const blush = c.createRadialGradient(side * 0.29, -0.09, 0, side * 0.29, -0.09, 0.13);
-    blush.addColorStop(0, 'rgba(226,128,128,0.42)');
-    blush.addColorStop(1, 'rgba(226,128,128,0)');
+    const x = side * 0.32;
+    const blush = c.createRadialGradient(x, -0.12, 0, x, -0.12, 0.13);
+    blush.addColorStop(0, 'rgba(238,128,128,0.5)');
+    blush.addColorStop(1, 'rgba(238,128,128,0)');
     c.fillStyle = blush;
-    c.fillRect(-0.5, -0.5, 1, 1);
+    c.fillRect(x - 0.13, -0.25, 0.26, 0.26);
   }
-  c.restore();
 }
 
-/** One dark eye, its outer corner drooping. Mirrored for the left. */
+/** Round and shiny, with warm brown in it. */
 export function eye(c: Ctx): void {
-  c.save();
-  c.rotate(-0.2);
-  const g = c.createRadialGradient(0.01, -0.05, 0.01, 0, 0, 0.17);
-  g.addColorStop(0, '#2c2744');
-  g.addColorStop(0.75, '#0c0a16');
+  const r = 0.118;
+  c.fillStyle = 'rgba(150,96,84,0.28)';
+  c.beginPath();
+  c.arc(0, 0, r * 1.14, 0, 7);
+  c.fill();
+  const g = c.createRadialGradient(0, -r * 0.72, r * 0.05, 0, 0, r);
+  g.addColorStop(0, '#a5623c');
+  g.addColorStop(0.45, '#5b3026');
+  g.addColorStop(1, '#24141a');
   c.fillStyle = g;
   c.beginPath();
-  c.ellipse(0, 0, 0.108, 0.158, 0, 0, 7);
+  c.arc(0, 0, r, 0, 7);
   c.fill();
-  c.restore();
 }
 
 export function glint(c: Ctx): void {
   c.fillStyle = '#ffffff';
   c.beginPath();
-  c.ellipse(0.0, 0.0, 0.032, 0.042, 0.3, 0, 7);
-  c.ellipse(-0.045, -0.085, 0.013, 0.016, 0, 0, 7);
+  c.arc(0, 0, 0.038, 0, 7);
   c.fill();
+  c.fillStyle = 'rgba(255,236,214,0.85)';
+  c.beginPath();
+  c.arc(0.072, -0.082, 0.017, 0, 7);
+  c.fill();
+}
+
+/** The same eye shut: a small contented curve. */
+export function eyeShut(c: Ctx): void {
+  c.strokeStyle = '#4a2a28';
+  c.lineWidth = 0.03;
+  c.beginPath();
+  c.arc(0, 0.05, 0.1, Math.PI * 1.15, Math.PI * 1.85);
+  c.stroke();
+}
+
+/** Raised at the inner end. It is sorry in advance. */
+export function brow(c: Ctx): void {
+  c.strokeStyle = '#a8706a';
+  c.lineWidth = 0.034;
+  c.beginPath();
+  c.moveTo(-0.06, 0.022);
+  c.quadraticCurveTo(0.01, 0.026, 0.07, -0.024);
+  c.stroke();
+}
+
+export const paw = (c: Ctx): void => fluff(c, 0, 0, 0.082, 0.075, 31, 0.035);
+export const foot = (c: Ctx): void => fluff(c, 0, 0, 0.105, 0.075, 37, 0.04);
+
+/** A small round apron on a round tummy. */
+export function apronFront(c: Ctx): void {
+  const cloth = new Path2D('M-0.24 0.02 C-0.1 -0.035 0.1 -0.035 0.24 0.02 C0.31 -0.1 0.32 -0.26 0.24 -0.36 C0.12 -0.45 -0.12 -0.45 -0.24 -0.36 C-0.32 -0.26 -0.31 -0.1 -0.24 0.02 Z');
+  const g = c.createLinearGradient(-0.25, 0, 0.25, -0.4);
+  g.addColorStop(0, '#5f9a86');
+  g.addColorStop(0.6, '#437567');
+  g.addColorStop(1, '#2c5350');
+  c.fillStyle = g;
+  c.fill(cloth);
+  c.save();
+  c.clip(cloth);
+  for (const x of [-0.17, 0.02, 0.19]) {
+    c.strokeStyle = 'rgba(18,48,48,0.22)';
+    c.lineWidth = 0.035;
+    c.beginPath();
+    c.moveTo(x * 0.9, 0);
+    c.quadraticCurveTo(x * 1.15, -0.2, x, -0.45);
+    c.stroke();
+  }
+  c.strokeStyle = 'rgba(255,240,214,0.85)';
+  c.lineWidth = 0.03;
+  c.stroke(cloth);
+  c.restore();
+  const pocket = new Path2D('M-0.1 -0.14 L0.1 -0.14 C0.105 -0.22 0.08 -0.28 0 -0.285 C-0.08 -0.28 -0.105 -0.22 -0.1 -0.14 Z');
+  c.fillStyle = '#386659';
+  c.fill(pocket);
+  c.strokeStyle = 'rgba(255,240,214,0.75)';
+  c.lineWidth = 0.013;
+  c.stroke(pocket);
 }
 
 /** Obviously not real. */
@@ -378,15 +263,15 @@ export function moustache(c: Ctx): void {
     c.save();
     c.scale(side, 1);
     const g = c.createLinearGradient(0, 0.1, 0, -0.12);
-    g.addColorStop(0, '#4d2f2c');
-    g.addColorStop(1, '#150b10');
+    g.addColorStop(0, '#6b4236');
+    g.addColorStop(1, '#321c1a');
     c.fillStyle = g;
     c.fill(half);
     c.clip(half);
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 40; i++) {
       const y = roll(-0.1, 0.09);
-      c.strokeStyle = roll() < 0.5 ? 'rgba(170,112,90,0.34)' : 'rgba(10,4,8,0.5)';
-      c.lineWidth = 0.006;
+      c.strokeStyle = roll() < 0.5 ? 'rgba(196,138,108,0.3)' : 'rgba(30,14,12,0.35)';
+      c.lineWidth = 0.007;
       c.beginPath();
       c.moveTo(0, y * 0.5);
       c.bezierCurveTo(0.12, y + 0.05, 0.22, y - 0.05, 0.42, y * 0.8);

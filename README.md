@@ -36,7 +36,9 @@ in the browser. "Copy my changes" gives you only what differs from the file.
 ## Look
 
 Dark and beautiful: moonlight and shadow, with the flames as the brightest thing
-in the room. The moth is a pale luna moth. The moustache is obviously fake.
+in the room. The moth is a rosy maple moth: pink, cream, very fluffy, and never
+eerie (no bare white face, no thin limbs, no eye spots). The moustache is
+obviously fake.
 
 ## Build order
 

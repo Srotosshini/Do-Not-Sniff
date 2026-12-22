@@ -116,7 +116,7 @@ async function start(): Promise<void> {
     stage.render(frame);
   });
 
-  if (import.meta.env.DEV) Object.assign(window, { game: { world, tuning, stage, input } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { world, tuning, stage, input, moth } });
 }
 
 function nearestCandle({ candles, moth }: World): number {
