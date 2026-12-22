@@ -29,6 +29,9 @@ function run(world: World, seconds: number, each: () => void = () => {}) {
   return log;
 }
 
+/** From a strike to the shop moving again, when the moth has nothing to say. */
+const freezeTime = ({ excuse }: ReturnType<typeof defaultTuning>) => excuse.after + excuse.time + excuse.scream + excuse.reply;
+
 const leave = (world: World) => Object.assign(world.moth, { x: ROOM.maxX, y: 5, vx: 0, vy: 0 });
 const comeBack = (world: World, x: number, y: number) => Object.assign(world.moth, { x, y, vx: 0, vy: 0 });
 
@@ -61,7 +64,7 @@ describe('boss', () => {
     expect(world.strikes).toBe(0);
     run(world, 0.1);
     expect(world.strikes).toBe(1);
-    run(world, tuning.shift.strikePause + tuning.boss.turnTime + 1);
+    run(world, freezeTime(tuning) + tuning.boss.turnTime + 1);
     expect(world.strikes).toBe(1);
     expect(world.boss.phase).toBe('working');
   });
@@ -76,14 +79,15 @@ describe('boss', () => {
     expect(world.strikes).toBe(1);
   });
 
-  it('stops everything for a moment after a strike', () => {
+  it('stops everything after a strike, until he has had his answer', () => {
     const { world, tuning } = make();
     leave(world);
     run(world, tuning.boss.workMin + tuning.boss.warning + tuning.boss.turnTime + 0.05);
     expect(world.strikes).toBe(1);
     const { time } = world;
-    run(world, tuning.shift.strikePause - 0.2);
+    run(world, freezeTime(tuning) - 0.2);
     expect(world.time).toBe(time);
+    expect(world.boss.phase).toBe('looking');
     run(world, 0.5);
     expect(world.time).toBeGreaterThan(time);
   });

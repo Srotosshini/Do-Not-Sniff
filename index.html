@@ -5,7 +5,7 @@
     <title>Do Not Sniff</title>
     <meta
       name="claude:search"
-      content="Do Not Sniff, a small 3D browser game prototype set in a dark, moonlit candle shop. The player flies a fluffy moth in a fake moustache and apron with W, A, S and D, fills a Bliss meter near candle flames before sunrise, and flaps with Space to break free of their pull. A snail boss hums at his desk and gives a strike to any moth not at the till when he turns round. Customers ring a bell. A Tuning panel has live sliders for every value. Three.js arcade game, playtest build."
+      content="Do Not Sniff, a small 3D browser game prototype set in a dark, moonlit candle shop. The player flies a fluffy moth in a fake moustache and apron with W, A, S and D, fills a Bliss meter near candle flames before sunrise, and flaps with Space to break free of their pull. A snail boss hums at his desk and gives a strike to any moth not at the till when he turns round. After a strike there are three seconds to pick an excuse, and each one makes the rest of the shift harder. Every shift ends with a performance review. Customers ring a bell. A Tuning panel has live sliders for every value. Three.js arcade game, playtest build."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
@@ -32,11 +32,29 @@
       <div id="stage">
         <p id="ready" hidden>Fly to start the shift</p>
         <p id="caught" role="alert" hidden></p>
+        <ul id="troubles" aria-label="Complications"></ul>
+        <section id="asking" aria-label="Excuses" hidden>
+          <p id="question"></p>
+          <div class="fuse"><i id="timer"></i></div>
+          <div id="cards"></div>
+        </section>
+        <div id="reply" role="status" hidden>
+          <p id="reply-line"></p>
+          <p id="reply-outcome"></p>
+        </div>
         <section id="over" aria-labelledby="over-title" hidden>
-          <h1 id="over-title"></h1>
-          <p id="over-text"></p>
-          <button id="again" type="button">New shift</button>
-          <p id="over-key">or press Space</p>
+          <article id="sheet">
+            <h1 id="over-title">Performance review</h1>
+            <p id="outcome"></p>
+            <dl id="rows"></dl>
+            <div id="signed">
+              <p id="verdict" class="hand"></p>
+              <svg viewBox="0 0 150 52" role="img" aria-label="Signed, in slime">
+                <path id="slime" pathLength="1" d="M4 40 C12 10 24 6 24 22 S12 44 28 40 S38 18 48 20 S46 42 58 38 S70 14 78 20 S72 40 86 38 C104 34 108 8 124 12 C140 17 138 40 122 39 C110 38 111 23 122 23 C130 23 130 32 124 32" />
+              </svg>
+            </div>
+          </article>
+          <button id="again" type="button">New shift <span id="over-key">or press Space</span></button>
         </section>
         <button id="focus" type="button" hidden>Click to play</button>
       </div>

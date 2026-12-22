@@ -38,6 +38,7 @@ export class Sound {
   private humming = false;
   private choir!: { gain: GainNode; brightness: AudioParam };
   private whistle!: { gain: GainNode; pitch: AudioParam; air: AudioParam };
+  private wind!: GainNode;
   private hiss!: AudioBuffer;
   private bar = 0;
   private barLeft = 0;
@@ -87,6 +88,7 @@ export class Sound {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
     this.choir = this.makeChoir(ctx);
     this.whistle = this.makeWhistle(ctx);
+    this.wind = this.makeWind(ctx);
   }
 
   /** A closed-mouth hum: buzzing cords, a dull filter, a slow wobble. */
@@ -182,6 +184,27 @@ export class Sound {
     return { gain, pitch: lips.frequency, air: narrow.frequency };
   }
 
+  /** Kept thin and high, so it never covers the hum. */
+  private makeWind(ctx: BaseAudioContext): GainNode {
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const air = ctx.createBufferSource();
+    air.buffer = this.hiss;
+    air.loop = true;
+    const gap = ctx.createBiquadFilter();
+    gap.type = 'bandpass';
+    gap.frequency.value = 1500;
+    gap.Q.value = 2.4;
+    air.connect(gap).connect(gain).connect(this.out);
+    air.start();
+    return gain;
+  }
+
+  /** Called every frame with how hard it is blowing. */
+  draught(strength: number): void {
+    if (this.ctx) this.wind.gain.setTargetAtTime(Math.min(0.3, strength * 0.024), this.ctx.currentTime, 0.12);
+  }
+
   /** Called every frame with how tempted the moth is, and whether it is pretending to work. */
   perform(craving: number, working: boolean, dt: number): void {
     if (!this.ctx) return;
@@ -274,6 +297,86 @@ export class Sound {
   pat(): void {
     this.rush(0, 0.05, 1.5, 'bandpass', 1300, 1.4, 600);
     this.tone(300, 0, 0.08, 0.5, 'sine', 170);
+  }
+
+  /** Everything it has, for `seconds`. */
+  scream(seconds: number): void {
+    const { ctx } = this;
+    if (!ctx) return;
+    const start = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(0.42, start + 0.05);
+    gain.gain.setValueAtTime(0.42, start + seconds * 0.84);
+    gain.gain.linearRampToValueAtTime(0, start + seconds);
+    const panic = ctx.createOscillator();
+    panic.frequency.value = 12.5;
+    const depth = ctx.createGain();
+    depth.gain.value = 110;
+    panic.connect(depth);
+    for (const [hz, q, share] of [[1350, 1.4, 1], [3100, 2.4, 0.6]]) {
+      const throat = ctx.createBiquadFilter();
+      throat.type = 'bandpass';
+      throat.frequency.value = hz;
+      throat.Q.value = q;
+      const level = ctx.createGain();
+      level.gain.value = share;
+      throat.connect(level).connect(gain);
+      for (const detune of [-18, 17]) {
+        const lungs = ctx.createOscillator();
+        lungs.type = 'sawtooth';
+        lungs.detune.value = detune;
+        lungs.frequency.setValueAtTime(420, start);
+        lungs.frequency.exponentialRampToValueAtTime(1180, start + 0.12);
+        lungs.frequency.linearRampToValueAtTime(1020, start + seconds * 0.8);
+        lungs.frequency.exponentialRampToValueAtTime(430, start + seconds);
+        depth.connect(lungs.detune);
+        lungs.connect(throat);
+        lungs.start(start);
+        lungs.stop(start + seconds + 0.02);
+      }
+    }
+    panic.start(start);
+    panic.stop(start + seconds + 0.02);
+    gain.connect(this.out);
+  }
+
+  /** The moth, explaining itself very quickly. */
+  babble(): void {
+    for (let i = 0; i < 7; i++) {
+      const hz = 820 + Math.random() * 620;
+      this.tone(hz, i * 0.058, 0.055, 0.24, 'triangle', hz * (0.8 + Math.random() * 0.5));
+    }
+  }
+
+  /** The boss, a word at a time and in no hurry. */
+  mutter(line: string): void {
+    const words = line.replace(/^TODO:/, '').trim().split(/\s+/).length;
+    for (let i = 0; i < words; i++) {
+      const hz = (124 + Math.random() * 28) * (i === words - 1 ? 0.8 : 1);
+      this.tone(hz, 0.75 + i * 0.16, 0.15, 0.36, 'triangle', hz * 0.9);
+      this.tone(hz * 3, 0.75 + i * 0.16, 0.12, 0.07, 'triangle', hz * 2.6);
+    }
+  }
+
+  /** Time to answer, running out. */
+  tick(): void {
+    this.rush(0, 0.045, 2.6, 'bandpass', 2300, 2.5);
+    this.tone(980, 0, 0.05, 0.5, 'triangle');
+  }
+
+  paper(): void {
+    this.rush(0, 0.26, 0.55, 'bandpass', 2600, 0.7, 1100);
+    this.rush(0.2, 0.1, 0.35, 'bandpass', 1500, 0.9, 3200);
+  }
+
+  inhale(seconds: number): void {
+    for (const [at, hz] of [[0, 520], [0.36, 700], [0.68, 940]]) this.rush(at * seconds, seconds * 0.28, 0.4 + at * 0.5, 'bandpass', hz, 1.8, hz * 1.9);
+  }
+
+  sneeze(): void {
+    this.rush(0, 0.3, 0.9, 'highpass', 1300, 0.6, 4200);
+    this.tone(980, 0, 0.16, 0.36, 'triangle', 300);
   }
 
   /** An old chair, turning. */

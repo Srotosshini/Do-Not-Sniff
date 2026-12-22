@@ -20,6 +20,24 @@ npm run dev
 WASD to fly, Space to flap. Fill the Bliss meter before sunrise. When the boss
 stops humming, get back to the till. Three strikes end the shift.
 
+After a strike, A, W or D picks the left, middle or right excuse. Say nothing for
+three seconds and the moth screams, which blows out every candle in the shop.
+
+## Writing the lines
+
+Every line still marked `TODO` is waiting to be written. They are all in two files:
+
+- `src/data/excuses.json`: what the moth says, what the boss says back, and the
+  complication each excuse adds
+- `src/data/review.json`: the boss's remarks on the performance review. `upTo` is
+  the highest number a remark is used for
+
+Take out the `TODO:` and the marker disappears from the game. `npm test` checks that
+every line is under twelve words and has no exclamation mark.
+
+A complication is only a list of changed tuning values, so a new one needs no code:
+`"moth.thrust": { "times": 0.7 }` or `"trouble.draught": { "set": 5.5 }`.
+
 ## Tuning
 
 Every value lives in `src/config.ts` with its slider range. The Tuning panel is
@@ -30,12 +48,13 @@ in the browser. "Copy my changes" gives you only what differs from the file.
 
 - `src/config.ts`: all tuning values
 - `src/game/`: the rules, with no rendering in them. `world.ts` runs the shift,
-  `boss.ts` and `customer.ts` hold their timing
+  `boss.ts` and `customer.ts` hold their timing, `excuses.ts` applies complications
+  and `review.ts` writes the review
 - `src/audio.ts`: every sound, all synthesised
 - `src/view/`: the shop, till, candles, moth, boss and effects. `mood.ts` works out
   how the moth feels, which its acting and the sound both follow
 - `src/view/*Art.ts`: everything painted by hand, part by part
-- `src/ui/`: Bliss, time, strikes and the Tuning panel
+- `src/ui/`: Bliss, time, strikes, the excuse cards, the review and the Tuning panel
 
 ## Look
 
@@ -49,4 +68,4 @@ obviously fake.
 - [x] 1. Moth, candles, Bliss, growing pull and flap
 - [x] 2. Boss, till, bell, strikes, win and lose
 - [x] 3. Comedy animations and sound
-- [ ] 4. Lies and paperwork
+- [x] 4. Lies and paperwork

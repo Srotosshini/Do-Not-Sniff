@@ -1,0 +1,40 @@
+{
+  "candles": [
+    "The one by the till",
+    "The high one on the left",
+    "The low one in the middle",
+    "The one by the desk",
+    "The high one on the right"
+  ],
+  "remarks": {
+    "sales": [
+      { "upTo": 0, "line": "TODO: on no sales" },
+      { "upTo": 2, "line": "TODO: on a few sales" },
+      { "line": "TODO: on plenty of sales" }
+    ],
+    "strikes": [
+      { "upTo": 0, "line": "TODO: on no strikes" },
+      { "upTo": 2, "line": "TODO: on some strikes" },
+      { "line": "TODO: on too many strikes" }
+    ],
+    "favourite": [
+      { "upTo": 0, "line": "TODO: on having no favourite candle" },
+      { "line": "TODO: on having a favourite candle" }
+    ],
+    "staring": [
+      { "upTo": 0, "line": "TODO: on no staring" },
+      { "upTo": 14, "line": "TODO: on some staring" },
+      { "line": "TODO: on a great deal of staring" }
+    ],
+    "blownOut": [
+      { "upTo": 0, "line": "TODO: on no candles blown out" },
+      { "upTo": 9, "line": "TODO: on some candles blown out" },
+      { "line": "TODO: on far too many candles blown out" }
+    ]
+  },
+  "verdict": {
+    "bliss": "TODO: his verdict when Bliss was reached",
+    "sunrise": "TODO: his verdict when the night ran out",
+    "strikes": "TODO: his verdict on letting it go"
+  }
+}

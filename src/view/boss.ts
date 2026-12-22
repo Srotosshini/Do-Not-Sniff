@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { tuning } from '../config';
-import type { Boss } from '../game/boss';
 import type { World } from '../game/world';
 import * as art from './bossArt';
 import { Notes } from './notes';
@@ -12,6 +10,8 @@ const AT = { x: 5.75, y: 2.02, z: -2.3 };
 const SCALE = 0.97;
 /** Where he appears from the moth's plane, for candlelight. */
 const SEEN = { x: 5.1, y: 3.5 };
+/** Where to point a camera to see how little he cares. */
+export const BOSS_FACE = { x: 4.85, y: 3.3 };
 
 const DARK = new THREE.Color(0.46, 0.52, 0.76);
 const WARM = new THREE.Color(1.02, 0.94, 0.84);
@@ -67,6 +67,7 @@ export class BossView {
   private readonly tone = new THREE.Color();
   private warmth = 0;
   private blinkIn = 3;
+  private wasReplying = false;
 
   private readonly notes = new Notes(1, 0.95, '#ffffff');
 
@@ -109,9 +110,10 @@ export class BossView {
   update(world: World, humming: boolean, x: number, y: number, time: number, dt: number): void {
     const { boss } = world;
     // A strike sends him back to the desk, but not until the pause is over.
-    const glaring = world.paused > 0;
+    const replying = world.freeze?.moment === 'reply';
+    const glaring = world.freeze !== null || world.result === 'strikes';
     const pose = glaring || boss.phase === 'looking' || boss.phase === 'turning' ? LOOKING : boss.phase === 'quiet' ? LISTENING : WRITING;
-    const face = this.facing(boss, glaring);
+    const face = this.facing(world, glaring);
     const working = pose === WRITING && humming;
     const beat = working ? Math.sin(time * 4.2) : 0;
 
@@ -125,9 +127,12 @@ export class BossView {
     this.arm.rotation.z = this.elbow.step(pose.arm, dt) + (working ? Math.sin(time * 21) * 0.022 : 0);
     this.arm.position.x = 0.12 + (working ? nib * 0.1 : 0);
 
+    // One long, slow blink before he can bring himself to answer.
+    if (replying && !this.wasReplying) this.blinkIn = 0.35;
+    this.wasReplying = replying;
     this.blinkIn -= dt;
-    if (this.blinkIn < -0.16) this.blinkIn = 2.4 + Math.random() * 3.6;
-    const lid = this.blinkIn < 0 && !glaring ? 3 : glaring ? 2 : pose.lid;
+    if (this.blinkIn < (replying ? -0.5 : -0.16)) this.blinkIn = 2.4 + Math.random() * 3.6;
+    const lid = this.blinkIn < 0 && (!glaring || replying) ? 3 : glaring ? 2 : pose.lid;
     this.eyes.forEach(({ stalk, upright, lids, bend }, i) => {
       stalk.rotation.z = bend.step(pose.stalks[i], dt) + beat * 0.05 * (i ? 1 : -1) + Math.sin(time * 1.3 + i * 2) * 0.015;
       upright.rotation.z = -(stalk.rotation.z + this.head.rotation.z + this.torso.rotation.z);
@@ -155,10 +160,10 @@ export class BossView {
   }
 
   /** 1 faces his desk, -1 faces the shop. */
-  private facing(boss: Boss, glaring: boolean): number {
+  private facing({ boss, t }: World, glaring: boolean): number {
     if (glaring || boss.phase === 'looking') return -1;
     if (boss.phase !== 'turning' && boss.phase !== 'returning') return 1;
-    const share = Math.min(1, Math.max(0, 1 - boss.left / Math.max(0.01, tuning.boss.turnTime)));
+    const share = Math.min(1, Math.max(0, 1 - boss.left / Math.max(0.01, t.boss.turnTime)));
     // Slow to start, as anyone would be by this hour.
     const turned = -Math.cos(Math.PI * share ** 1.5);
     return boss.phase === 'turning' ? -turned : turned;

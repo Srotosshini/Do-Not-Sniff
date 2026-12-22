@@ -1,6 +1,7 @@
 import { BLISS_FULL, ROOM, type Tuning } from '../config';
 import { Boss, type BossPhase } from './boss';
 import { Customer } from './customer';
+import { EXCUSES, complicate, type Excuse } from './excuses';
 
 /**
  * The rules of the game, with no rendering in them. The view reads this state
@@ -13,6 +14,8 @@ export interface Controls {
   y: number;
   /** True only on the step in which Space went down. */
   flap: boolean;
+  /** Which excuse was picked on this step, counting from the left. */
+  pick?: number;
 }
 
 export interface Candle {
@@ -27,6 +30,8 @@ export interface Candle {
   awayFor: number;
   /** Pull on the moth right now. */
   pull: number;
+  /** Seconds the moth has spent in this glow over the whole shift. */
+  stared: number;
 }
 
 export interface Moth {
@@ -53,6 +58,11 @@ export type GameEvent =
   | { type: 'bounced'; speed: number }
   | { type: 'boss'; phase: BossPhase }
   | { type: 'strike'; count: number }
+  | { type: 'asked' }
+  | { type: 'excuse'; excuse: Excuse }
+  | { type: 'scream' }
+  | { type: 'reply'; excuse: Excuse | null }
+  | { type: 'sneeze'; x: number; y: number }
   | { type: 'bell' }
   | { type: 'sale' }
   | { type: 'walkedOut' }
@@ -61,6 +71,25 @@ export type GameEvent =
 /** How a shift ends: Bliss filled, too many strikes, or the sun came up first. */
 export type Result = 'bliss' | 'strikes' | 'sunrise';
 
+/**
+ * What happens while the shop stands still after a strike. The boss looks, then
+ * waits for an excuse, or a scream if none comes, and has the last word.
+ */
+export interface Freeze {
+  moment: 'caught' | 'asking' | 'screaming' | 'reply';
+  /** Seconds left of this moment. */
+  left: number;
+  /** Seconds since this moment began, and since the strike. */
+  since: number;
+  sinceStrike: number;
+  answer: Excuse | null;
+}
+
+const OFFERS = 3;
+/** A key pressed the instant the excuses appear was meant for flying. */
+const SETTLE = 0.25;
+const SKIP_AFTER = 0.5;
+
 export class World {
   time = 0;
   bliss = 0;
@@ -68,8 +97,16 @@ export class World {
   blissRate = 0;
   strikes = 0;
   sales = 0;
-  /** Seconds left of the pause after a strike. Nothing moves until it is over. */
-  paused = 0;
+  bells = 0;
+  blownOut = 0;
+  /** Set after a strike. Nothing in the shop moves until it is over. */
+  freeze: Freeze | null = null;
+  /** The excuses to choose from, left to right. */
+  offered: Excuse[] = [];
+  /** Excuses used this shift. Their complications last until sunrise. */
+  given: Excuse[] = [];
+  /** Seconds until the next sneeze, for a moth that said it has a cold. */
+  sneezeIn = 0;
   /** Set once, when the shift ends. */
   result: Result | null = null;
   moth!: Moth;
@@ -79,10 +116,15 @@ export class World {
 
   private events: GameEvent[] = [];
 
+  /** The values in force right now: the sliders, plus whatever the excuses have changed. */
+  readonly t: Tuning;
+
   constructor(
-    private readonly t: Tuning,
+    private readonly sliders: Tuning,
     private readonly random: () => number = Math.random,
+    private readonly excuses: Excuse[] = EXCUSES,
   ) {
+    this.t = structuredClone(sliders);
     this.reset();
   }
 
@@ -92,7 +134,13 @@ export class World {
     this.blissRate = 0;
     this.strikes = 0;
     this.sales = 0;
-    this.paused = 0;
+    this.bells = 0;
+    this.blownOut = 0;
+    this.freeze = null;
+    this.offered = [];
+    this.given = [];
+    this.updateTuning();
+    this.sneezeIn = this.t.trouble.sneezeEvery;
     this.result = null;
     // The moth starts the shift at the till, where it should be.
     this.moth = freshMoth(this.t.till.x, this.t.till.y);
@@ -106,6 +154,7 @@ export class World {
       hold: 0,
       awayFor: Infinity,
       pull: 0,
+      stared: 0,
     }));
     this.events = [];
     this.placeCandles();
@@ -121,6 +170,28 @@ export class World {
   get atTill(): boolean {
     const { till } = this.t;
     return Math.hypot(this.moth.x - till.x, this.moth.y - till.y) < till.reach;
+  }
+
+  /** True while he may be about to see the moth. */
+  get watched(): boolean {
+    return this.boss.phase === 'quiet' || this.boss.phase === 'turning' || this.boss.phase === 'looking';
+  }
+
+  /** Push from the draught right now, always away from the window. */
+  get wind(): number {
+    const { draught, gustEvery } = this.t.trouble;
+    return draught * (0.25 + 0.75 * Math.max(0, Math.sin((this.time / gustEvery) * Math.PI * 2)));
+  }
+
+  /** 0 to 1 as a sneeze builds. */
+  get sneezing(): number {
+    const { sneezeEvery, sneezeWarning } = this.t.trouble;
+    return sneezeEvery > 0 ? Math.max(0, 1 - this.sneezeIn / sneezeWarning) : 0;
+  }
+
+  /** Call when a slider may have moved while the game was not running. */
+  updateTuning(): void {
+    complicate(this.t, this.sliders, this.given);
   }
 
   /** Seconds until sunrise. */
@@ -148,9 +219,9 @@ export class World {
 
   step(dt: number, controls: Controls): void {
     if (this.result) return;
-    if (this.paused > 0) {
-      this.paused = Math.max(0, this.paused - dt);
-      if (this.paused === 0 && this.strikes >= this.t.shift.strikes) this.end('strikes');
+    this.updateTuning();
+    if (this.freeze) {
+      this.stepFreeze(this.freeze, dt, controls);
       return;
     }
     const { t, moth } = this;
@@ -172,6 +243,7 @@ export class World {
     if (controls.flap) moth.flapAsked = Math.max(dt, t.flap.buffer);
     if (moth.flapAsked > 0 && !stunned && moth.flapCooldown === 0) this.flap(controls);
     moth.flapAsked = Math.max(0, moth.flapAsked - dt);
+    this.stepSneeze(dt, stunned);
 
     let ax = 0;
     let ay = 0;
@@ -182,6 +254,8 @@ export class World {
         ax += controls.x * scale;
         ay += controls.y * scale;
       }
+      // The counter is out of the wind, so nobody is blown away from the till while watched.
+      if (!this.atTill) ax += this.wind;
     }
 
     for (const c of this.candles) {
@@ -219,6 +293,7 @@ export class World {
     const news = this.customer.step(dt, this.atTill);
     if (!news) return;
     this.events.push({ type: news });
+    if (news === 'bell') this.bells++;
     if (news === 'sale') this.sales++;
     if (news === 'walkedOut') this.tell(this.boss.interrupt());
   }
@@ -228,9 +303,92 @@ export class World {
     if (this.boss.phase !== 'looking' || this.atTill) return;
     // One strike a look: he turns back to the desk after it.
     this.strikes++;
-    this.paused = Math.max(1e-6, this.t.shift.strikePause);
+    const last = this.strikes >= this.t.shift.strikes;
+    this.offered = last ? [] : this.pickExcuses();
+    this.freeze = { moment: 'caught', left: last ? this.t.shift.strikePause : this.t.excuse.after, since: 0, sinceStrike: 0, answer: null };
     this.events.push({ type: 'strike', count: this.strikes });
-    this.tell(this.boss.lookAway());
+  }
+
+  private pickExcuses(): Excuse[] {
+    const unused = this.excuses.filter((e) => !this.given.includes(e));
+    const picked: Excuse[] = [];
+    while (picked.length < OFFERS && unused.length > 0) picked.push(...unused.splice(Math.floor(this.random() * unused.length), 1));
+    return picked;
+  }
+
+  private stepFreeze(freeze: Freeze, dt: number, controls: Controls): void {
+    const { excuse } = this.t;
+    freeze.left -= dt;
+    freeze.since += dt;
+    freeze.sinceStrike += dt;
+    const next = (moment: Freeze['moment'], left: number) => Object.assign(freeze, { moment, left, since: 0 });
+    const reply = (answer: Excuse | null) => {
+      next('reply', excuse.reply);
+      freeze.answer = answer;
+      this.events.push({ type: 'reply', excuse: answer });
+    };
+
+    if (freeze.moment === 'asking') {
+      const chosen = freeze.since > SETTLE && controls.pick !== undefined ? this.offered[controls.pick] : undefined;
+      if (chosen) {
+        this.given.push(chosen);
+        this.updateTuning();
+        this.sneezeIn = Math.max(this.sneezeIn, this.t.trouble.sneezeEvery);
+        this.events.push({ type: 'excuse', excuse: chosen });
+        reply(chosen);
+        return;
+      }
+    }
+    // Louder and louder: the flames go out from the moth outwards.
+    if (freeze.moment === 'screaming') this.blowOut((freeze.since / (excuse.scream * 0.7)) * excuse.screamReach, excuse.screamReach);
+    if (freeze.moment === 'reply' && controls.flap && freeze.since > SKIP_AFTER) freeze.left = 0;
+    if (freeze.left > 0) return;
+
+    if (freeze.moment === 'caught' && this.strikes >= this.t.shift.strikes) {
+      this.freeze = null;
+      this.end('strikes');
+    } else if (freeze.moment === 'caught' && this.offered.length > 0) {
+      next('asking', excuse.time);
+      this.events.push({ type: 'asked' });
+    } else if (freeze.moment === 'caught' || freeze.moment === 'asking') {
+      next('screaming', excuse.scream);
+      this.events.push({ type: 'scream' });
+    } else if (freeze.moment === 'screaming') {
+      reply(null);
+    } else {
+      this.freeze = null;
+      this.tell(this.boss.lookAway());
+      // A moment to find the keys again before the flame does.
+      this.moth.pullFree = Math.max(this.moth.pullFree, this.t.singe.grace);
+      this.moth.touchFree = Math.max(this.moth.touchFree, this.t.singe.grace);
+    }
+  }
+
+  /** Builds up, then goes off like a flap that nobody asked for. */
+  private stepSneeze(dt: number, stunned: boolean): void {
+    const { sneezeEvery, sneezeWarning } = this.t.trouble;
+    if (sneezeEvery === 0) return;
+    // Held in while tumbling, and while pretending to work.
+    const held = stunned || (this.atTill && this.watched);
+    this.sneezeIn = Math.max(this.sneezeIn - dt, held ? sneezeWarning : 0);
+    if (this.sneezeIn > 0) return;
+    this.sneezeIn = sneezeEvery;
+    const { x, y } = this.moth;
+    const caught = this.gripping();
+    this.gust(caught ? this.escapeAngle(caught, STILL) : Math.PI * (0.2 + 0.6 * this.random()));
+    this.events.push({ type: 'sneeze', x, y });
+  }
+
+  /** Puts out every flame within `radius`, and never beyond `most`. */
+  private blowOut(radius: number, most = radius): void {
+    this.candles.forEach((c, i) => {
+      if (!c.lit || this.distanceTo(c) > Math.min(radius, most)) return;
+      c.lit = false;
+      c.hold = c.pull = 0;
+      c.relightIn = this.t.candle.relightAfter;
+      this.blownOut++;
+      this.events.push({ type: 'blownOut', candle: i });
+    });
   }
 
   private tell(phase: BossPhase | null): void {
@@ -276,6 +434,7 @@ export class World {
     c.pull = 0;
     if (c.lit && !stunned && d < t.flame.range) {
       c.awayFor = 0;
+      c.stared += dt;
       if (moth.pullFree > 0) {
         c.hold = 0;
         return;
@@ -294,30 +453,30 @@ export class World {
    * off for a moment. Out in the open it is a dash along the keys, or upwards.
    */
   private flap(controls: Controls): void {
-    const { t, moth } = this;
-    // Not simply the nearest: between two flames, the older hold is the one to escape.
-    const caught = this.candles.reduce((a, b) => (this.pullFrom(b) > this.pullFrom(a) ? b : a));
+    const { moth } = this;
+    const caught = this.gripping();
     const idle = controls.x === 0 && controls.y === 0;
-    const angle =
-      this.pullFrom(caught) > 0
-        ? this.escapeAngle(caught, controls)
-        : idle
-          ? Math.PI / 2
-          : Math.atan2(controls.y, controls.x);
+    const angle = caught ? this.escapeAngle(caught, controls) : idle ? Math.PI / 2 : Math.atan2(controls.y, controls.x);
+    this.events.push({ type: 'flap', x: moth.x, y: moth.y });
+    this.gust(angle);
+  }
+
+  /** The lit flame with the best grip, or null. Not simply the nearest: between two, the older hold is the one to escape. */
+  private gripping(): Candle | null {
+    const best = this.candles.reduce((a, b) => (this.pullFrom(b) > this.pullFrom(a) ? b : a));
+    return this.pullFrom(best) > 0 ? best : null;
+  }
+
+  /** Throws the moth clear, and blows out whatever is close. */
+  private gust(angle: number): void {
+    const { t, moth } = this;
     moth.vx = Math.cos(angle) * t.flap.speed;
     moth.vy = Math.sin(angle) * t.flap.speed;
     moth.pullFree = Math.max(moth.pullFree, t.flap.freeTime);
     moth.flapCooldown = t.flap.cooldown;
     moth.flapAsked = 0;
-    this.events.push({ type: 'flap', x: moth.x, y: moth.y });
-
-    this.candles.forEach((c, i) => {
-      c.hold = 0;
-      if (!c.lit || this.distanceTo(c) > t.flap.gustRadius) return;
-      c.lit = false;
-      c.relightIn = t.candle.relightAfter;
-      this.events.push({ type: 'blownOut', candle: i });
-    });
+    for (const c of this.candles) c.hold = 0;
+    this.blowOut(t.flap.gustRadius);
   }
 
   /**
@@ -408,6 +567,8 @@ export class World {
     if (hit && before > 4) this.events.push({ type: 'bounced', speed: before });
   }
 }
+
+const STILL: Controls = { x: 0, y: 0, flap: false };
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 

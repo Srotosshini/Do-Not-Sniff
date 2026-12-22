@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { tuning } from '../config';
 import type { World } from '../game/world';
 import { card } from './paint';
 import { candleWarmth, puppetPart, type Part } from './puppet';
@@ -113,7 +112,7 @@ export class TillView {
   }
 
   update(world: World, time: number, dt: number): void {
-    const { boss, customer } = world;
+    const { boss, customer, t } = world;
     const playing = !world.result;
     this.swingSpeed += (-this.swing * 95 - this.swingSpeed * 2.1) * dt;
     this.swing += this.swingSpeed * dt;
@@ -130,9 +129,9 @@ export class TillView {
     u.fill.value += ((alarm && world.atTill ? 1 : 0) - u.fill.value) * ease;
     if (alarm) (u.color.value as THREE.Color).lerp(world.atTill ? SAFE : DANGER, ease);
     else if (calling) (u.color.value as THREE.Color).lerp(PATIENCE, ease);
-    if (alarm || calling) u.share.value = calling && !(alarm && world.atTill) ? customer.left / Math.max(0.01, tuning.customer.patience) : 1;
-    this.ring.position.set(tuning.till.x, tuning.till.y, 0);
-    this.ring.scale.setScalar(tuning.till.reach);
+    if (alarm || calling) u.share.value = calling && !(alarm && world.atTill) ? customer.left / Math.max(0.01, t.customer.patience) : 1;
+    this.ring.position.set(t.till.x, t.till.y, 0);
+    this.ring.scale.setScalar(t.till.reach);
 
     // The customer walks in from the left, waits, and leaves the same way. One served
     // straight away still comes in to collect.
@@ -148,7 +147,7 @@ export class TillView {
     const walking = this.x !== before;
     this.steps = walking ? this.steps + dt * speed * 2.4 : 0;
     this.hop = Math.max(0, this.hop - dt * 1.7);
-    const impatient = this.state === 'here' && !walking && !this.paid ? 1 - customer.left / Math.max(0.01, tuning.customer.patience) : 0;
+    const impatient = this.state === 'here' && !walking && !this.paid ? 1 - customer.left / Math.max(0.01, t.customer.patience) : 0;
     this.people.forEach(({ body, group }, i) => {
       group.visible = i === this.who && this.x > -4.5;
       if (!group.visible) return;

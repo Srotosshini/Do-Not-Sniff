@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { tuning } from '../config';
-import type { Candle, Moth } from '../game/world';
+import type { Candle, World } from '../game/world';
 import { softDot } from './paint';
 import { matte, mesh, rod, turned } from './shapes';
 import { BACK_Z, lineUp } from './stage';
@@ -73,6 +73,7 @@ export class CandleView {
   private burn = 1;
   private lean = 0;
   private reach = 0;
+  private size = 1;
 
   constructor(private readonly index: number) {
     const { wax: color, radius: r, height: h, stand, stubs } = KINDS[index];
@@ -217,7 +218,7 @@ export class CandleView {
     return post;
   }
 
-  update(candle: Candle, moth: Moth, time: number, dt: number): void {
+  update(candle: Candle, { moth, t, wind }: World, time: number, dt: number): void {
     const at = lineUp(candle.x, candle.y, CANDLE_Z);
     this.group.position.copy(at);
     if (this.post) {
@@ -232,12 +233,17 @@ export class CandleView {
 
     // The flame stretches and leans towards the moth as its pull grows, so the
     // growth can be seen coming.
-    const grip = Math.min(1, candle.pull / Math.max(1, tuning.moth.thrust));
+    const grip = Math.min(1, candle.pull / Math.max(1, t.moth.thrust));
     const ease = 1 - Math.exp(-8 * dt);
     this.reach += (grip - this.reach) * ease;
     const dx = moth.x - candle.x;
     const dy = moth.y - candle.y;
-    this.lean += ((dx / (Math.hypot(dx, dy) || 1)) * this.reach - this.lean) * ease;
+    this.lean += ((dx / (Math.hypot(dx, dy) || 1)) * this.reach + Math.min(1, wind * 0.09) - this.lean) * ease;
+
+    // Bigger than usual, once somebody has complained about the light.
+    this.size += ((t.flame.range / Math.max(0.01, tuning.flame.range)) ** 1.8 - this.size) * ease;
+    this.flame.scale.setScalar(this.size);
+    this.flame.position.y = -FLAME_LIFT + 0.08 + 0.7 * this.size;
 
     const u = this.flame.material.uniforms;
     u.time.value = time;
@@ -246,7 +252,7 @@ export class CandleView {
     u.reach.value = this.reach;
     this.flame.visible = this.burn > 0.02;
 
-    const strength = this.burn * flicker * (1 + this.reach * 0.4);
+    const strength = this.burn * flicker * (1 + this.reach * 0.4) * this.size;
     this.light.intensity = strength * 25;
     this.glow.value = this.burn * flicker;
     this.far.scale.setScalar(7.5 * (0.6 + 0.4 * strength));
@@ -254,9 +260,9 @@ export class CandleView {
     this.near.scale.setScalar(1.9 * (0.6 + 0.4 * strength));
     this.near.material.opacity = Math.min(1, strength * 0.85);
 
-    const warning = Math.max(0.01, tuning.candle.relightWarning);
+    const warning = Math.max(0.01, t.candle.relightWarning);
     const warming = !candle.lit && candle.relightIn < warning ? 1 - candle.relightIn / warning : 0;
-    const smoulder = candle.lit ? 0 : Math.max(0, 1 - (tuning.candle.relightAfter - candle.relightIn) / 1.8);
+    const smoulder = candle.lit ? 0 : Math.max(0, 1 - (t.candle.relightAfter - candle.relightIn) / 1.8);
     const hot = Math.max(smoulder * 0.8, warming * (0.8 + 0.2 * Math.sin(time * 38)));
     this.ember.material.opacity = hot;
     this.ember.scale.setScalar(0.22 + hot * 0.5);

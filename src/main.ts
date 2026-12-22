@@ -2,11 +2,14 @@ import './style.css';
 import * as THREE from 'three';
 import { Sound } from './audio';
 import { ROOM, tuning } from './config';
+import excuseLines from './data/excuses.json';
 import { World, type Controls } from './game/world';
 import { Input } from './input';
+import { ExcuseCards } from './ui/excuses';
 import { Hud } from './ui/hud';
+import { ReviewSheet } from './ui/review';
 import { TuningPanel } from './ui/tuningPanel';
-import { BossView } from './view/boss';
+import { BOSS_FACE, BossView } from './view/boss';
 import { CandleView } from './view/candle';
 import { Effects } from './view/effects';
 import { Mood } from './view/mood';
@@ -48,7 +51,9 @@ async function start(): Promise<void> {
     showRanges: (on) => (effects.showRanges = on),
   });
   const world = new World(tuning);
-  const hud = new Hud(() => restart());
+  const hud = new Hud();
+  const cards = new ExcuseCards((index) => (pendingPick = index));
+  const review = new ReviewSheet(() => restart());
   setUpPanelToggle();
 
   let previous = { x: world.moth.x, y: world.moth.y };
@@ -58,7 +63,11 @@ async function start(): Promise<void> {
   let frames = 0;
   let sinceOver = 0;
   let zoom = 1;
+  let focus = { x: 0, y: 0 };
   let sighDue = false;
+  let ticks = 0;
+  let sneezing = false;
+  let sinceBreeze = 0;
 
   function restart(): void {
     world.reset();
@@ -90,15 +99,14 @@ async function start(): Promise<void> {
       } else if (e.type === 'bounced') {
         sound.bump(e.speed);
       } else if (e.type === 'boss') {
-        if (e.phase === 'turning') sound.creak(tuning.boss.turnTime);
-        if (e.phase === 'returning' && world.paused === 0) sound.creak(tuning.boss.turnTime);
+        if (e.phase === 'turning' || e.phase === 'returning') sound.creak(world.t.boss.turnTime);
       } else if (e.type === 'bell') {
         till.arrive();
         sound.bell();
       } else if (e.type === 'sale') {
         till.served();
         shop.register.sale();
-        effects.coins(tuning.till.x, tuning.till.y - 1.5);
+        effects.coins(world.t.till.x, world.t.till.y - 1.5);
         sound.sale();
       } else if (e.type === 'walkedOut') {
         till.walkedOut();
@@ -106,6 +114,21 @@ async function start(): Promise<void> {
       } else if (e.type === 'strike') {
         sound.strike();
         sighDue = true;
+        mood.peel = 1;
+      } else if (e.type === 'asked') {
+        sound.paper();
+        ticks = 0;
+      } else if (e.type === 'excuse') {
+        sound.babble();
+      } else if (e.type === 'scream') {
+        sound.scream(world.t.excuse.scream);
+      } else if (e.type === 'reply') {
+        sound.mutter(e.excuse?.reply ?? excuseLines.afterScream);
+      } else if (e.type === 'sneeze') {
+        moth.sneeze();
+        effects.blow(e.x, e.y);
+        effects.spray(e.x, e.y + 0.1);
+        sound.sneeze();
       } else if (e.type === 'over') {
         sound.over(e.result);
       }
@@ -120,6 +143,7 @@ async function start(): Promise<void> {
   });
 
   let pendingFlap = false;
+  let pendingPick: number | undefined;
 
   /** Runs the rules in fixed steps, so the game plays the same at any frame rate. */
   function simulate(dt: number): void {
@@ -127,10 +151,12 @@ async function start(): Promise<void> {
     const controls: Controls = input.read();
     // Between steps, a flap waits for the next one rather than getting lost.
     pendingFlap ||= controls.flap;
+    pendingPick = controls.pick ?? pendingPick;
     while (leftover >= STEP) {
       previous = { x: world.moth.x, y: world.moth.y };
-      world.step(STEP, { ...controls, flap: pendingFlap });
+      world.step(STEP, { ...controls, flap: pendingFlap, pick: pendingPick });
       pendingFlap = false;
+      pendingPick = undefined;
       leftover -= STEP;
     }
   }
@@ -149,23 +175,39 @@ async function start(): Promise<void> {
       const { flap } = input.read();
       if (flap && sinceOver > SUMMARY_AT[world.result] + RESTART_AFTER) restart();
     } else if (running) simulate(step);
+    if (!running) world.updateTuning();
     handleEvents();
 
-    // A strike freezes the picture: from here on, no time passes for anything in it.
-    const caught = world.paused > 0 ? 1 - world.paused / Math.max(0.01, tuning.shift.strikePause) : null;
-    const dt = caught === null ? step : 0;
+    // A strike freezes the picture: no time passes for anything in it until the moth
+    // has said something, or failed to.
+    const { freeze, t } = world;
+    const still = freeze?.moment === 'caught' || freeze?.moment === 'asking';
+    const wholeFreeze = world.offered.length > 0 ? t.excuse.after + t.excuse.time : t.shift.strikePause;
+    const caught = freeze && still ? freeze.sinceStrike / Math.max(0.01, wholeFreeze) : freeze || world.result === 'strikes' ? 1 : null;
+    const screaming = freeze?.moment === 'screaming' ? freeze.since / t.excuse.scream : null;
+    const dt = still ? 0 : step;
     clock += dt;
-    if (caught === null && sighDue && !world.result) {
+    if (freeze?.moment === 'asking' && running) {
+      // Twice as often in the last second.
+      const due = Math.floor(freeze.since * 2) + Math.max(0, Math.floor((1 - freeze.left) * 2 + 0.5));
+      if (due > ticks) sound.tick();
+      ticks = Math.max(ticks, due);
+    }
+    if (!freeze && sighDue && !world.result) {
       sighDue = false;
       sound.sigh();
     }
-    mood.update(world, running || world.result ? dt : 0);
-    const humming = running && !world.result && !world.paused && world.boss.phase === 'working';
+    mood.update(world, (running && !freeze) || world.result ? dt : 0);
+    const playing = running && !world.result && !freeze;
+    const humming = playing && world.boss.phase === 'working';
     if (input.touched) sound.start();
     sound.hum(humming, step);
-    const audible = running && !world.result && caught === null;
-    sound.perform(audible ? mood.craving : 0, audible && mood.acting > 0.6, step);
-    if (mood.patted && audible) sound.pat();
+    sound.perform(playing ? mood.craving : 0, playing && mood.acting > 0.6, step);
+    if (mood.patted && playing) sound.pat();
+    const wind = playing ? world.wind : 0;
+    sound.draught(wind);
+    if (playing && world.sneezing > 0 && !sneezing) sound.inhale(t.trouble.sneezeWarning);
+    sneezing = world.sneezing > 0;
 
     const blend = leftover / STEP;
     const x = THREE.MathUtils.lerp(previous.x, world.moth.x, blend);
@@ -178,29 +220,47 @@ async function start(): Promise<void> {
       if (world.moth.stun > 0) effects.soot(x, y);
       else if (Math.random() < 0.25 + Math.hypot(world.moth.vx, world.moth.vy) * 0.05) effects.dust(x, y - 0.4, 1);
       world.candles.forEach((c, i) => {
-        if (!c.lit && tuning.candle.relightAfter - c.relightIn < 2.4) effects.smoke(candles[i].wickPosition());
+        if (!c.lit && t.candle.relightAfter - c.relightIn < 2.4) effects.smoke(candles[i].wickPosition());
       });
     }
 
-    candles.forEach((c, i) => c.update(world.candles[i], world.moth, clock, dt));
+    sinceBreeze += dt * wind;
+    for (; sinceBreeze > 0.12; sinceBreeze -= 0.12) effects.draught(wind);
+
+    candles.forEach((c, i) => c.update(world.candles[i], world, clock, dt));
     // The nearest candle throws the shadow people notice. The rest take turns.
     candles[nearestCandle(world)].refreshShadow();
     candles[frames++ % candles.length].refreshShadow();
-    moth.update({ world, mood, x, y, time: clock, dt, step, caught });
+    moth.update({ world, mood, x, y, time: clock, dt, step, caught, screaming });
     effects.update(world, x, y, clock, dt, stage.pixelsPerUnit);
     // Before the first key he hums on screen, but time does not pass.
     boss.update(world, humming || !input.touched, x, y, clock, dt);
     till.update(world, clock, dt);
-    shop.update(clock, world.time / tuning.shift.length, boss.lamp);
+    shop.update(clock, world.time / t.shift.length, boss.lamp);
     shop.register.update(world.result ? 0 : mood.acting, dt);
     const summary = world.result !== null && sinceOver >= SUMMARY_AT[world.result];
-    hud.update(world, focused, input.touched, summary);
+    hud.update(world, focused, input.touched);
+    cards.update(world);
+    if (review.update(world, summary)) sound.paper();
     panel.update(world, dt);
     const savouring = world.result === 'bliss' && !summary;
-    if (caught !== null) zoom = 1 + (tuning.comedy.zoom - 1) * creepIn(caught);
-    else zoom += savouring ? (SAVOUR_ZOOM - zoom) * (1 - Math.exp(-2.6 * step)) : (1 - zoom) * (1 - Math.exp(-14 * step));
     const face = moth.facePosition(x, y);
-    stage.closeUp(face.x, face.y, zoom);
+    if (freeze?.moment === 'reply') {
+      // Straight to his face. No reaction is expected.
+      focus = BOSS_FACE;
+      zoom = 2.6 + freeze.since * 0.05;
+    } else if (freeze) {
+      zoom = 1 + (tuning.comedy.zoom - 1) * (still ? creepIn(caught ?? 1) : 1);
+      const shaken = screaming === null ? 0 : 0.05;
+      // Up a little while the excuses are showing, so they cover the apron and not the face.
+      focus = { x: face.x + Math.sin(clock * 71) * shaken, y: face.y - 0.42 * creepIn(caught ?? 1) + Math.sin(clock * 93) * shaken };
+    } else if (savouring) {
+      focus = face;
+      zoom += (SAVOUR_ZOOM - zoom) * (1 - Math.exp(-2.6 * step));
+    } else {
+      zoom += (1 - zoom) * (1 - Math.exp(-14 * step));
+    }
+    stage.closeUp(focus.x, focus.y, zoom);
     stage.render(frame);
   });
 

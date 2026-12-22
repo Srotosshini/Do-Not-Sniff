@@ -7,12 +7,16 @@ const MOVES: Record<string, [number, number]> = {
   KeyD: [1, 0],
 };
 
+/** The same keys answer the boss: left, middle, right. */
+const PICKS: Record<string, number> = { KeyA: 0, KeyW: 1, KeyS: 1, KeyD: 2 };
+
 /** WASD to fly, Space to flap. Nothing else. Uses key positions, so it works on any layout. */
 export class Input {
   /** True once any game key has been pressed. */
   touched = false;
   private readonly held = new Set<string>();
   private flapPressed = false;
+  private picked: number | undefined;
 
   constructor() {
     // Capture, because the tuning panel keeps key presses to itself.
@@ -33,10 +37,12 @@ export class Input {
       if (!e.repeat) this.flapPressed = true;
     } else {
       this.held.add(e.code);
+      // A key held since before he asked is not an answer.
+      if (!e.repeat) this.picked = PICKS[e.code];
     }
   }
 
-  /** Reads the controls. A flap is handed over once per press. */
+  /** Reads the controls. A flap or a pick is handed over once per press. */
   read(): Controls {
     let x = 0;
     let y = 0;
@@ -45,7 +51,9 @@ export class Input {
       y += MOVES[code][1];
     }
     const flap = this.flapPressed;
+    const pick = this.picked;
     this.flapPressed = false;
-    return { x, y, flap };
+    this.picked = undefined;
+    return { x, y, flap, pick };
   }
 }

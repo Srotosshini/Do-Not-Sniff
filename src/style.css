@@ -1,4 +1,5 @@
 @import '@fontsource/im-fell-double-pica/latin-400.css';
+@import '@fontsource/im-fell-double-pica/latin-400-italic.css';
 
 /* The shop's own font has old-style digits, where 1:10 reads as I:IO. */
 @font-face {
@@ -132,6 +133,8 @@ button:focus-visible {
 
 #stage {
   position: relative;
+  /* Everything written over the shop is sized to the shop. */
+  container-type: size;
 }
 
 /* The room sinks into darkness at its edges. */
@@ -201,6 +204,145 @@ button:focus-visible {
   font: 28px/1.2 var(--serif);
 }
 
+/* A line nobody has written yet. */
+.todo {
+  font: 600 0.58em/1 system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+
+#troubles {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #ffc772;
+  text-shadow: 0 1px 6px #000, 0 0 3px #000;
+}
+
+#troubles li::first-letter {
+  text-transform: uppercase;
+}
+
+#asking {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  padding: 0 12px clamp(8px, 3.4cqh, 26px);
+  text-align: center;
+}
+
+#question {
+  margin: 0;
+  font-size: clamp(20px, 5.6cqh, 38px);
+  line-height: 1.15;
+  text-shadow: 0 2px 16px #000, 0 0 4px #000;
+}
+
+/* Burns down from the right. */
+.fuse {
+  max-width: 760px;
+  height: 5px;
+  margin: clamp(6px, 1.8cqh, 14px) auto;
+  border-radius: 3px;
+  background: rgb(5 8 15 / 0.7);
+}
+
+#timer {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #c9693a, #ffc772 80%, #fff3cf);
+  box-shadow: 0 0 14px rgb(255 170 90 / 0.8);
+  transform-origin: left;
+}
+
+#cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 2cqw, 18px);
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+#cards button,
+#sheet {
+  color: #2a1d1a;
+  background: radial-gradient(ellipse at 45% 40%, #f3e8d0, #e6d6b6 70%, #cdb891);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(90 60 30 / 0.35);
+}
+
+#cards button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: clamp(84px, 21cqh, 140px);
+  padding: 10px clamp(8px, 1.6cqw, 16px) 12px;
+  border-radius: 3px;
+  font: clamp(17px, 3.9cqh, 25px) / 1.16 var(--serif);
+}
+
+#cards button:nth-child(1) {
+  rotate: -1.6deg;
+}
+
+#cards button:nth-child(2) {
+  rotate: 0.7deg;
+}
+
+#cards button:nth-child(3) {
+  rotate: 1.5deg;
+}
+
+#cards button:hover {
+  text-decoration: none;
+  filter: brightness(1.06);
+}
+
+#cards button:focus-visible {
+  outline: 3px solid #ffc772;
+  outline-offset: 2px;
+}
+
+kbd {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  background: #2a1d1a;
+  color: #f6ecd6;
+  font: 700 17px/30px system-ui, sans-serif;
+}
+
+#reply {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  padding: 16cqh 20px 6cqh;
+  background: linear-gradient(transparent, rgb(5 8 15 / 0.82) 55%);
+  text-align: center;
+  text-shadow: 0 2px 16px #000, 0 0 5px #000, 0 0 2px #000;
+}
+
+#reply p {
+  margin: 0;
+}
+
+#reply-line {
+  font-size: clamp(22px, 7cqh, 46px);
+  line-height: 1.15;
+}
+
+#reply-outcome {
+  min-height: 1.4em;
+  color: #ffc772;
+  font-size: clamp(17px, 4.2cqh, 26px);
+}
+
 #over {
   position: absolute;
   z-index: 2;
@@ -208,33 +350,170 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  background: radial-gradient(ellipse at center, rgb(5 8 15 / 0.82), rgb(5 8 15 / 0.4) 75%);
+  justify-content: safe center;
+  gap: clamp(6px, 2.4cqh, 18px);
+  padding: 5px 8px;
+  overflow-y: auto;
+  background: rgb(5 8 15 / 0.55);
 }
 
-#over h1 {
+/* Sized in em, so the whole page always fits the shop. */
+#sheet {
+  flex: none;
+  width: min(35em, 100%);
+  padding: 1.1em 1.7em 0.9em;
+  border-radius: 2px;
+  font-size: clamp(11px, min(2.75cqh, 3.9cqw), 21px);
+  line-height: 1.24;
+  rotate: -0.7deg;
+}
+
+#sheet h1 {
   margin: 0;
-  font: 76px/1.1 var(--serif);
+  font: 2.1em/1.05 var(--serif);
 }
 
-#over p {
-  margin: 6px 0 0;
+#sheet p {
+  margin: 0;
+}
+
+#outcome {
+  padding-bottom: 0.55em;
+  border-bottom: 2px solid #2a1d1a;
+}
+
+#rows {
+  margin: 0;
+}
+
+#rows div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  column-gap: 1em;
+  padding: 0.36em 0;
+  border-bottom: 1px solid rgb(70 45 25 / 0.35);
+}
+
+#rows dd {
+  margin: 0;
+}
+
+#rows dd:nth-of-type(1) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  font-size: 1.12em;
+}
+
+#rows .hand {
+  grid-column: 1 / -1;
+}
+
+/* Written in, after hours. */
+.hand {
+  color: #33406e;
+  font-style: italic;
+  font-size: 1.08em;
+}
+
+#rows svg {
+  flex: none;
+  width: 5.4em;
+  margin: -1em 0;
+}
+
+#rows .wax {
+  fill: rgb(70 45 25 / 0.34);
+}
+
+#rows .lit .wax {
+  fill: #2a1d1a;
+}
+
+#rows .flame {
+  fill: #d9572b;
+}
+
+#signed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding-top: 0.5em;
+}
+
+#signed svg {
+  flex: none;
+  width: 8em;
+  overflow: visible;
+}
+
+#slime {
+  fill: none;
+  stroke: #8fae9c;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 -1px 0 #fbfff4) drop-shadow(0 1px 1px rgb(60 80 60 / 0.6));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #sheet {
+    animation: handed-over 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  #slime {
+    animation: signed 2.6s 0.7s cubic-bezier(0.4, 0, 0.6, 1) backwards;
+  }
+
+  #cards button {
+    animation: dealt 0.22s ease-out backwards;
+  }
+
+  #cards button:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+
+  #cards button:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+}
+
+@keyframes handed-over {
+  from {
+    transform: translateY(60%) rotate(5deg);
+    opacity: 0;
+  }
+}
+
+@keyframes signed {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes dealt {
+  from {
+    transform: translateY(50%);
+    opacity: 0;
+  }
+}
+
+#again {
+  flex: none;
+  padding: 0 24px;
+  border: 1px solid #ffc772;
+  border-radius: 24px;
+  background: rgb(5 8 15 / 0.75);
+  color: #ffc772;
   font-size: 24px;
 }
 
-#over button {
-  margin-top: 26px;
-  padding: 0 26px;
-  border: 1px solid #ffc772;
-  border-radius: 24px;
-  color: #ffc772;
-  font: 26px/1 var(--serif);
-  min-height: 52px;
-}
-
-#over #over-key {
-  font-size: 18px;
+#over-key {
+  margin-left: 8px;
+  font-size: 17px;
   color: var(--quiet);
 }
 

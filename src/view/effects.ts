@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROOM, tuning } from '../config';
+import { ROOM } from '../config';
 import type { World } from '../game/world';
 import { card } from './paint';
 
@@ -178,6 +178,25 @@ export class Effects {
     this.add({ x, y, z: 0.1, vx: (Math.random() - 0.5) * 2, vy: Math.random() * 1.5, life: 0.6, size: 0.08, r: 1, g: 0.45, b: 0.14, alpha: 1 });
   }
 
+  /** Whatever the open window lets in. */
+  draught(strength: number): void {
+    this.add({
+      x: -6 + Math.random() * 3, y: 1 + Math.random() * 7.4, z: -0.6 + Math.random() * 1.2,
+      vx: 5 + strength * (0.7 + Math.random() * 0.5), vy: -0.5 + Math.random() * 0.7,
+      life: 1.5 + Math.random() * 0.7, size: 0.08 + Math.random() * 0.12,
+      r: 0.72, g: 0.86, b: 1, alpha: 1, shine: 0.45, curl: 0.4,
+    });
+  }
+
+  /** What comes out in a sneeze. */
+  spray(x: number, y: number): void {
+    for (let i = 0; i < 26; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2;
+      const speed = 2 + Math.random() * 5;
+      this.add({ x, y, z: 0.2, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 0.35 + Math.random() * 0.4, size: 0.05 + Math.random() * 0.05, r: 0.75, g: 0.92, b: 1, alpha: 0.9 });
+    }
+  }
+
   blow(x: number, y: number): void {
     this.gust.position.set(x, y, 0.1);
     this.gustAge = 0;
@@ -230,7 +249,7 @@ export class Effects {
     // The ring stops exactly at the blow-out radius.
     this.gustAge = Math.min(1, this.gustAge + dt / 0.4);
     this.gust.visible = this.gustAge < 1;
-    this.gust.scale.setScalar(tuning.flap.gustRadius * (1 - (1 - this.gustAge) ** 3));
+    this.gust.scale.setScalar(world.t.flap.gustRadius * (1 - (1 - this.gustAge) ** 3));
     this.gust.material.opacity = 0.6 * (1 - this.gustAge) ** 1.4;
 
     if (!this.ranges.visible) return;
@@ -239,11 +258,11 @@ export class Effects {
       glow.visible = touch.visible = c.lit;
       glow.position.set(c.x, c.y, 0);
       touch.position.set(c.x, c.y, 0);
-      glow.scale.setScalar(tuning.flame.range);
-      touch.scale.setScalar(tuning.flame.touchRadius);
+      glow.scale.setScalar(world.t.flame.range);
+      touch.scale.setScalar(world.t.flame.touchRadius);
     });
     this.gustCircle.position.set(x, y, 0);
-    this.gustCircle.scale.setScalar(tuning.flap.gustRadius);
+    this.gustCircle.scale.setScalar(world.t.flap.gustRadius);
   }
 }
 

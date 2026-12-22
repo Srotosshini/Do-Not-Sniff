@@ -60,8 +60,10 @@ export interface Scene {
   dt: number;
   /** Seconds since the last picture, frozen or not. */
   step: number;
-  /** 0 to 1 through the freeze frame after a strike, or null. */
+  /** 0 to 1 through the freeze frame after a strike, or null. Stays at 1 for as long as it has reason to feel guilty. */
   caught: number | null;
+  /** 0 to 1 through a scream, or null. */
+  screaming: number | null;
 }
 
 /** The employee: a painted paper puppet hung in the 3D shop, and not much of an actor. */
@@ -77,7 +79,9 @@ export class MothView {
   private readonly feet: THREE.Object3D[] = [];
   private readonly paws: { group: THREE.Group; side: number; at: THREE.Vector2 }[] = [];
   private readonly moustache = new Moustache(20);
-  private readonly mouths: Record<'whistle' | 'guilty' | 'happy', Part>;
+  private readonly mouths: Record<'whistle' | 'guilty' | 'happy' | 'scream', Part>;
+  private readonly nose: Part;
+  private readonly bandage: Part;
   private readonly flushes: Part[] = [];
   private readonly sweat: Part;
   /** Parts that go behind the register with it. Paws never do. */
@@ -96,6 +100,7 @@ export class MothView {
   private blinkIn = 2;
   private sigh = 1;
   private wasActing = false;
+  private sneezeTime = 1;
   private behind = false;
   private readonly look = new THREE.Vector2();
   private readonly light = new THREE.Color();
@@ -185,7 +190,11 @@ export class MothView {
       this.eyes.push({ side, looks: { open, wide, shut, happy }, pupil, reflection, glint, pinpoint, brow });
     }
     const mouth = (draw: Parameters<typeof card>[1], y: number) => single(card([-0.16, -0.11, 0.16, 0.08], draw, { detail: 420 }), 0.03, 19, [0, y], this.head);
-    this.mouths = { whistle: mouth(art.mouthWhistle, -0.075), guilty: mouth(art.mouthGuilty, -0.02), happy: mouth(art.mouthHappy, 0.0) };
+    this.mouths = { whistle: mouth(art.mouthWhistle, -0.075), guilty: mouth(art.mouthGuilty, -0.02), happy: mouth(art.mouthHappy, 0.0), scream: single(card([-0.17, -0.24, 0.17, 0.17], art.mouthScream, { detail: 420 }), 0.03, 19, [0, -0.02], this.head) };
+    this.nose = single(card([-0.07, -0.06, 0.07, 0.06], art.nose, { detail: 420 }), 0.03, 19.5, [0, 0.155], this.head);
+    this.bandage = part(card([-0.34, -0.34, 0.34, 0.34], art.bandage), 11.5);
+    this.bandage.position.set(0.8, 0.34, 0.01);
+    this.wings.find((w) => w.side > 0 && !w.hind)!.pivot.add(this.bandage);
     this.sweat = single(card([-0.07, -0.1, 0.07, 0.13], art.sweat), 0.04, 20.5, [-0.4, 0.4], this.head, { bright: true });
 
     this.solid.push(this.moustache.part.material);
@@ -206,6 +215,10 @@ export class MothView {
     this.flapTime = 0;
   }
 
+  sneeze(): void {
+    this.flapTime = this.sneezeTime = 0;
+  }
+
   singe(direction: number): void {
     this.soot = 1;
     this.spinSpeed = -direction * 15;
@@ -217,13 +230,17 @@ export class MothView {
   }
 
   update(scene: Scene): void {
-    const { world, mood, x, y, time, dt, caught } = scene;
+    const { world, mood, x, y, time, dt, caught, screaming } = scene;
     const { moth } = world;
-    const guilty = caught !== null;
-    const tumbling = moth.stun > 0 && !guilty;
+    const loud = screaming !== null;
+    const guilty = caught !== null && !loud;
+    const tumbling = moth.stun > 0 && !guilty && !loud;
     const happy = world.result === 'bliss';
-    const acting = guilty ? 0 : mood.acting;
-    const craving = guilty ? 0 : mood.craving;
+    const acting = guilty || loud ? 0 : mood.acting;
+    const craving = guilty || loud ? 0 : mood.craving;
+    this.sneezeTime = Math.min(1, this.sneezeTime + dt / 0.5);
+    const inhale = guilty || loud || tumbling ? 0 : world.sneezing;
+    const hurt = world.t.moth.thrust < tuning.moth.thrust * 0.98;
     const speed = Math.hypot(moth.vx, moth.vy);
 
     // Relief, once he has turned his back again.
@@ -232,11 +249,11 @@ export class MothView {
     this.sigh = Math.min(1, this.sigh + dt / 0.7);
     const slump = Math.sin(this.sigh * Math.PI) * (1 - this.sigh);
 
-    this.place(x, y, acting, tumbling, time);
-    this.turnBody(scene, guilty, tumbling, happy, acting, craving);
+    this.place(world, x, y, acting, tumbling, time);
+    this.turnBody(scene, guilty || loud, tumbling, happy, acting, craving);
 
     // Trembling, worse the longer it stays.
-    const shake = tuning.comedy.tremble * (craving ** 2 + acting * 0.12);
+    const shake = tuning.comedy.tremble * (craving ** 2 + acting * 0.12 + (loud ? 1.6 : 0) + inhale * 0.3);
     this.body.position.set(
       (Math.sin(time * 63) + Math.sin(time * 97) * 0.6) * shake,
       (happy ? Math.sin(time * 1.6) * 0.08 : -Math.sin(this.beat - 0.4) * 0.035 * (1 - acting)) + Math.sin(time * 81) * shake * 0.6,
@@ -256,27 +273,28 @@ export class MothView {
     const big = Math.sin(this.flapTime * Math.PI * 2) * (1 - this.flapTime);
     for (const wing of this.wings) {
       const phase = this.beat - (wing.hind ? 0.55 : 0);
-      const deep = 0.5 - craving * 0.22;
+      const deep = (0.5 - craving * 0.22) * (hurt && wing.side > 0 ? 0.35 : 1);
       const stroke = tumbling ? 0.55 + 0.2 * Math.sin(time * 30) : 0.42 + deep * Math.sin(phase);
       const free = this.flapTime < 1 ? 0.1 - big * 1.25 : stroke;
-      const open = guilty ? 0.05 : THREE.MathUtils.lerp(free, 0.98 + Math.sin(time * 70) * 0.02, acting);
+      const open = guilty ? 0.05 : loud ? 0.12 + 0.12 * Math.sin(time * 90) : THREE.MathUtils.lerp(free, 0.98 + Math.sin(time * 70) * 0.02, acting);
       wing.pivot.rotation.y = wing.side * open;
       const swing = tumbling ? 0.35 : big * -0.4 - 0.06 * Math.sin(phase);
-      wing.pivot.rotation.z = wing.side * (guilty ? -0.12 : swing * (1 - acting));
+      wing.pivot.rotation.z = wing.side * (guilty ? -0.12 : loud ? 0.22 : swing * (1 - acting));
       this.bend(wing, Math.cos(phase) * 0.12 * (1 - acting) + big * 0.35);
     }
-    const stretch = 1 + big * 0.2 + acting * 0.07 - slump * 0.32;
+    this.bandage.visible = hurt;
+    const stretch = 1 + big * 0.2 + acting * 0.07 - slump * 0.32 + (loud ? 0.1 : 0) + inhale * 0.14;
     // Pressed flat behind the register, or its wings would go through the wall.
     this.body.scale.set(1 / Math.sqrt(stretch), stretch, this.behind ? 0.02 : 1);
 
-    this.face(scene, guilty, tumbling, happy, acting, craving);
+    this.face(scene, guilty, tumbling, happy, acting, craving, inhale);
     this.movePaws(scene, guilty, tumbling, acting, craving);
 
     for (const { mesh, side } of this.antennae) {
       const idle = Math.sin(time * 2.4 + side) * 0.05 + this.trail * 0.35 + side * (big * 0.25 - this.lift * 0.5);
       // Towards the flame when tempted, bolt upright at work, flat back when caught.
       const tempted = -this.look.x * 0.45 * craving + Math.sin(time * 47 + side) * 0.05 * craving;
-      mesh.rotation.z = guilty ? side * -0.62 : THREE.MathUtils.lerp(idle + tempted, side * 0.1, acting);
+      mesh.rotation.z = guilty ? side * -0.62 : loud ? side * (0.3 + 0.12 * Math.sin(time * 70 + side)) : THREE.MathUtils.lerp(idle + tempted, side * 0.1, acting);
     }
 
     const whistling = acting > 0.6 && !guilty;
@@ -285,10 +303,10 @@ export class MothView {
   }
 
   /** In the open it is wherever the rules say. Watched at the till, it is behind the register, of course. */
-  private place(x: number, y: number, acting: number, tumbling: boolean, time: number): void {
+  private place({ t }: World, x: number, y: number, acting: number, tumbling: boolean, time: number): void {
     const bob = tumbling ? 0 : Math.sin(time * 2.1) * 0.06 * (1 - acting);
     // If the till has been moved with the sliders there is no register there to stand behind.
-    const settled = Math.hypot(tuning.till.x - CLERK.x, tuning.till.y - CLERK.y) < 1 ? acting : 0;
+    const settled = Math.hypot(t.till.x - CLERK.x, t.till.y - CLERK.y) < 1 ? acting : 0;
     const seenX = THREE.MathUtils.lerp(x, CLERK.x, settled);
     const seenY = THREE.MathUtils.lerp(y + bob, CLERK.y, settled);
     this.behind = settled > 0.6;
@@ -298,7 +316,7 @@ export class MothView {
     for (const m of this.solid) m.depthTest = this.behind;
   }
 
-  private turnBody({ world, dt }: Scene, guilty: boolean, tumbling: boolean, happy: boolean, acting: number, craving: number): void {
+  private turnBody({ world, dt }: Scene, still: boolean, tumbling: boolean, happy: boolean, acting: number, craving: number): void {
     const { moth } = world;
     // Tumble while stunned, then settle upright by the shortest way round.
     if (tumbling) {
@@ -307,7 +325,7 @@ export class MothView {
     } else {
       this.spin = Math.atan2(Math.sin(this.spin), Math.cos(this.spin)) * Math.exp(-7 * dt);
     }
-    if (guilty) {
+    if (still) {
       this.group.rotation.z = this.body.rotation.z = this.body.rotation.y = 0;
       return;
     }
@@ -320,8 +338,10 @@ export class MothView {
     this.body.rotation.y += (yaw * free - this.body.rotation.y) * ease;
   }
 
-  private face({ world, mood, x, y, time, dt, step, caught }: Scene, guilty: boolean, tumbling: boolean, happy: boolean, acting: number, craving: number): void {
+  private face({ world, mood, x, y, time, dt, step, caught, screaming }: Scene, guilty: boolean, tumbling: boolean, happy: boolean, acting: number, craving: number, inhale: number): void {
     const { moth } = world;
+    const loud = screaming !== null;
+    const sneezing = this.sneezeTime < 0.7 || inhale > 0.4;
     const ease = 1 - Math.exp(-8 * dt);
     const lying = acting > 0.5;
 
@@ -334,7 +354,7 @@ export class MothView {
       lookX = (target.x - x) / d;
       lookY = (target.y - y) / d;
     }
-    if (lying || happy) lookX = lookY = 0;
+    if (lying || happy || loud) lookX = lookY = 0;
     this.look.x += (lookX - this.look.x) * ease;
     this.look.y += (lookY - this.look.y) * ease;
 
@@ -342,13 +362,14 @@ export class MothView {
     if (this.blinkIn < -0.13) this.blinkIn = 1.6 + Math.random() * 3.2;
     // Nobody blinks at a flame like that.
     const blinking = this.blinkIn < 0 && craving < 0.35;
-    const showing: Look = guilty || lying ? 'wide' : happy ? 'happy' : tumbling || blinking || this.sigh < 0.55 ? 'shut' : 'open';
+    const showing: Look = guilty || lying || loud ? 'wide' : happy ? 'happy' : tumbling || blinking || sneezing || this.sigh < 0.55 ? 'shut' : 'open';
 
     // Lying: a glance at the ceiling, a glance at him, back to the ceiling.
     const glance = Math.sin(time * 2.6) > 0.72;
     let pinX = glance ? 0.062 : -0.034;
     let pinY = glance ? -0.008 : 0.055;
-    if (caught !== null) {
+    if (loud) pinX = pinY = 0;
+    else if (caught !== null) {
       // First straight at the camera, then, slowly, round to the boss.
       pinX = 0.066 * THREE.MathUtils.smoothstep(caught, 0.42, 0.66);
       pinY = -0.004;
@@ -359,6 +380,7 @@ export class MothView {
       const { side, looks, pupil, reflection, glint, pinpoint, brow } = eye;
       for (const name of Object.keys(looks) as Look[]) looks[name].visible = name === showing;
       looks.open.scale.setScalar(wideOpen);
+      looks.wide.scale.setScalar(loud ? 1.22 : 1);
       looks.open.position.set(this.look.x * 0.035, this.look.y * 0.025, 0);
       pupil.scale.setScalar(0.45 + 0.55 * Math.min(1, craving * 1.5));
       pupil.material.opacity = Math.min(1, craving * 3);
@@ -366,33 +388,41 @@ export class MothView {
       reflection.position.set(0.03 + this.look.x * 0.03, -0.026 + this.look.y * 0.02, 0);
       glint.position.set(-0.034 + this.look.x * 0.02, 0.04 + this.look.y * 0.016, 0);
       pinpoint.position.set(pinX, pinY, 0);
-      const worry = guilty || lying ? 1 : craving * 0.8;
+      const worry = loud ? 1.6 : guilty || lying ? 1 : Math.max(craving * 0.8, inhale);
       brow.position.set(side * EYE.x + this.look.x * 0.03, BROW_Y + this.look.y * 0.02 + 0.07 * worry + (wideOpen - 1) * 0.06, 0.02);
       brow.rotation.z = side * 0.3 * worry;
     }
     this.head.position.x = this.look.x * 0.03;
-    this.head.rotation.z = guilty || lying ? 0 : -this.look.x * 0.09;
-    this.head.position.y = 0.12 + (lying ? Math.sin(time * tuning.comedy.typingSpeed * Math.PI) * 0.006 : 0);
+    // Back, back, back, and then all the way forward.
+    const nod = Math.sin(this.sneezeTime * Math.PI) * (1 - this.sneezeTime);
+    this.head.rotation.z = guilty || lying || loud ? 0 : -this.look.x * 0.09 + inhale * 0.16 - nod * 0.3;
+    this.head.position.y = 0.12 + inhale * 0.06 - nod * 0.22 + (lying ? Math.sin(time * tuning.comedy.typingSpeed * Math.PI) * 0.006 : 0);
 
-    this.mouths.whistle.visible = lying;
-    this.mouths.whistle.scale.setScalar(0.85 + 0.3 * Math.abs(Math.sin(time * 9)));
+    this.mouths.whistle.visible = lying || (inhale > 0.1 && !happy);
+    this.mouths.whistle.scale.setScalar(lying ? 0.85 + 0.3 * Math.abs(Math.sin(time * 9)) : 0.6 + inhale * 1.1);
+    this.mouths.scream.visible = loud;
+    if (screaming !== null) {
+      const wide = Math.min(1, screaming * 9) * (1 - THREE.MathUtils.smoothstep(screaming, 0.88, 1));
+      this.mouths.scream.scale.set(0.75 + 0.25 * wide, Math.max(0.05, wide * (1.02 + 0.07 * Math.sin(time * 55))), 1);
+    }
+    this.nose.visible = world.t.trouble.sneezeEvery > 0;
     this.mouths.guilty.visible = guilty;
     this.mouths.happy.visible = happy;
     for (const m of this.flushes) m.material.opacity = guilty ? 1 : Math.max(acting * 0.5, craving * 0.45);
 
-    const damp = guilty || lying;
+    const damp = guilty || lying || loud;
     const run = guilty ? 0.35 : (time * 0.8) % 1;
     this.sweat.visible = damp;
     this.sweat.position.set(-0.4 - run * 0.05, 0.42 - run * run * 0.4, 0.04);
     this.sweat.material.opacity = Math.min(1, run * 6, (1 - run) * 4);
 
     // It picks this moment to fall off. It is the only thing still moving.
-    const peel = guilty ? 1 : happy ? 1 : mood.peel;
+    const peel = guilty || loud ? 1 : happy ? 1 : mood.peel;
     const wind = Math.min(1, Math.hypot(moth.vx, moth.vy) / 12) + (tumbling ? 0.6 : 0);
-    this.moustache.update(peel, guilty ? 0 : wind, time, step);
+    this.moustache.update(peel, guilty ? 0 : loud ? 1 : wind, time, step);
   }
 
-  private movePaws({ mood, time, dt }: Scene, guilty: boolean, tumbling: boolean, acting: number, craving: number): void {
+  private movePaws({ mood, time, dt, screaming }: Scene, guilty: boolean, tumbling: boolean, acting: number, craving: number): void {
     this.paws.forEach(({ group, side, at }, i) => {
       let toX = side * PAW.x + this.trail * 0.05;
       let toY = PAW.y + Math.sin(time * 2.6 + i) * 0.01;
@@ -402,6 +432,10 @@ export class MothView {
         toX = side * 0.4;
         toY = 0.0;
         quick = 1e6;
+      } else if (screaming !== null) {
+        toX = side * 0.43;
+        toY = 0.3 + 0.01 * Math.sin(time * 60 + i);
+        quick = 60;
       } else if (tumbling) {
         toX = side * (PAW.x + 0.16) + this.trail * 0.05;
         toY = PAW.y + 0.12 * Math.sin(time * 22 + i * 3);

@@ -284,6 +284,65 @@ export function mouthHappy(c: Ctx): void {
   c.fill(new Path2D('M-0.05 -0.06 C-0.02 -0.035 0.02 -0.035 0.05 -0.06 C0.03 -0.085 -0.03 -0.085 -0.05 -0.06 Z'));
 }
 
+/** All the way open. */
+export function mouthScream(c: Ctx): void {
+  const mouth = new Path2D('M0 0.15 C0.1 0.15 0.15 0.08 0.145 -0.03 C0.14 -0.15 0.08 -0.22 0 -0.22 C-0.08 -0.22 -0.14 -0.15 -0.145 -0.03 C-0.15 0.08 -0.1 0.15 0 0.15 Z');
+  c.fillStyle = '#4a1420';
+  c.fill(mouth);
+  c.save();
+  c.clip(mouth);
+  c.fillStyle = '#e0787c';
+  c.beginPath();
+  c.ellipse(0, -0.2, 0.11, 0.1, 0, 0, 7);
+  c.fill();
+  c.fillStyle = '#c4525c';
+  c.beginPath();
+  c.ellipse(0, 0.1, 0.02, 0.045, 0, 0, 7);
+  c.fill();
+  c.restore();
+  c.strokeStyle = '#7a2c34';
+  c.lineWidth = 0.016;
+  c.stroke(mouth);
+}
+
+/** For a moth that has told its employer it has a cold. */
+export function nose(c: Ctx): void {
+  const g = c.createRadialGradient(-0.015, 0.018, 0.005, 0, 0, 0.062);
+  g.addColorStop(0, '#ff9c8c');
+  g.addColorStop(0.5, '#ec5148');
+  g.addColorStop(1, '#b62d34');
+  c.fillStyle = g;
+  c.beginPath();
+  c.ellipse(0, 0, 0.06, 0.05, 0, 0, 7);
+  c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.85)';
+  c.beginPath();
+  c.ellipse(-0.02, 0.02, 0.013, 0.01, 0.5, 0, 7);
+  c.fill();
+}
+
+/** Two strips, applied by someone with no hands. */
+export function bandage(c: Ctx): void {
+  for (const [angle, length] of [[0.62, 0.5], [-0.75, 0.42]]) {
+    c.save();
+    c.rotate(angle);
+    c.shadowColor = 'rgba(60,20,40,0.45)';
+    c.shadowBlur = 6;
+    const g = c.createLinearGradient(0, 0.085, 0, -0.085);
+    g.addColorStop(0, '#fffdf6');
+    g.addColorStop(1, '#ded3c2');
+    c.fillStyle = g;
+    c.beginPath();
+    c.roundRect(-length / 2, -0.085, length, 0.17, 0.03);
+    c.fill();
+    c.shadowBlur = 0;
+    c.strokeStyle = 'rgba(140,120,100,0.35)';
+    c.lineWidth = 0.008;
+    for (let x = -length / 2 + 0.05; x < length / 2; x += 0.05) c.stroke(new Path2D(`M${x} -0.075 L${x} 0.075`));
+    c.restore();
+  }
+}
+
 /** Extra colour for the cheeks when it has been found out. */
 export function flush(c: Ctx): void {
   const g = c.createRadialGradient(0, 0, 0, 0, 0, 0.16);

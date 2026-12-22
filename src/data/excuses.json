@@ -1,0 +1,65 @@
+{
+  "asking": ["TODO: he asks what it is doing", "TODO: he asks again, more tired"],
+  "afterScream": "TODO: he waits for the screaming to stop",
+  "excuses": [
+    {
+      "id": "draught",
+      "line": "TODO: says there was a draught",
+      "reply": "TODO: he opens the window to check",
+      "complication": {
+        "label": "a draught",
+        "changes": { "trouble.draught": { "set": 5.5 } }
+      }
+    },
+    {
+      "id": "cold",
+      "line": "TODO: says it has a cold",
+      "reply": "TODO: he tells it to keep working",
+      "complication": {
+        "label": "sneezing",
+        "changes": { "trouble.sneezeEvery": { "set": 7 } }
+      }
+    },
+    {
+      "id": "demonstration",
+      "line": "TODO: says a customer asked for a demonstration",
+      "reply": "TODO: he invites more customers",
+      "complication": {
+        "label": "more customers",
+        "changes": { "customer.gapMin": { "times": 0.35 }, "customer.gapMax": { "times": 0.35 } }
+      }
+    },
+    {
+      "id": "wing",
+      "line": "TODO: says it has hurt a wing",
+      "reply": "TODO: he finds it a bandage",
+      "complication": {
+        "label": "a bandaged wing",
+        "changes": { "moth.thrust": { "times": 0.7 } }
+      }
+    },
+    {
+      "id": "humming",
+      "line": "TODO: says the humming distracted it",
+      "reply": "TODO: he will try to hum less",
+      "complication": {
+        "label": "pauses in the humming",
+        "changes": { "boss.falseAlarms": { "set": 0.8 } }
+      }
+    },
+    {
+      "id": "dim",
+      "line": "TODO: says the candles looked dim",
+      "reply": "TODO: he makes the flames bigger",
+      "complication": {
+        "label": "bigger flames",
+        "changes": {
+          "flame.range": { "times": 1.15 },
+          "flame.touchRadius": { "times": 1.15 },
+          "pull.start": { "times": 1.4 },
+          "pull.growth": { "times": 1.35 }
+        }
+      }
+    }
+  ]
+}

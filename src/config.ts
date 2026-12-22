@@ -69,7 +69,7 @@ export const SPEC = {
   shift: {
     length: s(90, 20, 240, 5, 'Until sunrise'),
     strikes: s(3, 1, 9, 1, 'Strikes allowed', 'The last one ends the shift.'),
-    strikePause: s(2.6, 0, 6, 0.1, 'Freeze on a strike', 'Everything stops for this long, while the camera creeps in.'),
+    strikePause: s(2.6, 0, 6, 0.1, 'Freeze on the last', 'On the last strike he does not ask. Everything just stops for this long.'),
   },
   boss: {
     workMin: s(7, 1, 30, 0.5, 'Hums at least'),
@@ -77,6 +77,7 @@ export const SPEC = {
     warning: s(1, 0, 4, 0.05, 'Goes quiet for', 'From the hum stopping to him starting to turn.'),
     turnTime: s(0.8, 0, 2, 0.05, 'Time to turn', 'He sees nothing until he is all the way round.'),
     lookTime: s(2.4, 0.2, 8, 0.1, 'Looks for'),
+    falseAlarms: s(0, 0, 1, 0.05, 'False alarms', 'Share of tunes with a pause in them that means nothing. An excuse raises it.'),
   },
   till: {
     x: s(-6.3, -7, 7, 0.1, 'Till across'),
@@ -87,6 +88,20 @@ export const SPEC = {
     gapMin: s(13, 1, 60, 1, 'Next bell after'),
     gapMax: s(20, 1, 60, 1, 'and at most'),
     patience: s(6, 1, 20, 0.5, 'Waits for', 'Then the boss turns around early.'),
+  },
+  excuse: {
+    after: s(1, 0, 4, 0.1, 'He asks after', 'Everything stops for this long before the excuses appear.'),
+    time: s(3, 0.5, 15, 0.25, 'Time to answer'),
+    reply: s(2.4, 0.2, 8, 0.1, 'He answers for', 'Space skips it.'),
+    scream: s(1.6, 0.2, 5, 0.1, 'Screams for'),
+    screamReach: s(18, 0, 18, 0.5, 'Scream reach', 'Candles this close go out. 0 makes a scream free.'),
+  },
+  // All off until an excuse in excuses.json turns them on.
+  trouble: {
+    draught: s(0, 0, 40, 0.5, 'Draught', 'Push away from the window at its strongest. It comes in gusts and spares the till.'),
+    gustEvery: s(5, 1, 20, 0.5, 'Gust every'),
+    sneezeEvery: s(0, 0, 30, 0.5, 'Sneezes every', 'A flap nobody asked for. 0 is never.'),
+    sneezeWarning: s(0.9, 0.1, 3, 0.1, 'Sneeze warning'),
   },
   comedy: {
     peelTime: s(4, 0.5, 15, 0.25, 'Moustache lasts', 'Seconds right beside a flame until it hangs by one tip.'),
@@ -123,6 +138,8 @@ export const GROUP_LABELS: Record<keyof typeof SPEC, string> = {
   boss: 'Boss',
   till: 'Till',
   customer: 'Customers',
+  excuse: 'Excuses',
+  trouble: 'Complications',
   comedy: 'Comedy',
   layout: 'Candle positions',
 };

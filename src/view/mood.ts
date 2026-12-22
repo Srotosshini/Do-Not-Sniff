@@ -29,7 +29,7 @@ export class Mood {
     this.patted = false;
     if (dt === 0) return;
     const { moth, boss, result } = world;
-    const { range, touchRadius } = tuning.flame;
+    const { range, touchRadius } = world.t.flame;
     const seconds = Math.max(0.1, tuning.comedy.peelTime);
     const near = moth.stun > 0 || result ? null : world.nearestFlame();
     const close = near ? Math.min(1, Math.max(0, (range - near.distance) / Math.max(0.01, range - touchRadius))) : 0;
