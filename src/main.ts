@@ -7,6 +7,7 @@ import { World, type Controls } from './game/world';
 import { Input } from './input';
 import { ExcuseCards } from './ui/excuses';
 import { Hud } from './ui/hud';
+import { Prompts } from './ui/prompts';
 import { ReviewSheet } from './ui/review';
 import { TuningPanel } from './ui/tuningPanel';
 import { BOSS_FACE, BossView } from './view/boss';
@@ -25,6 +26,8 @@ const RESTART_AFTER = 0.9;
 /** A moment to enjoy a full meter before being told about it. */
 const SAVOUR = 1.7;
 const SAVOUR_ZOOM = 2.3;
+/** Some people are made ill by a shaking picture. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const SUMMARY_AT = { bliss: SAVOUR, strikes: 0, sunrise: 0 };
 
 async function start(): Promise<void> {
@@ -53,6 +56,7 @@ async function start(): Promise<void> {
   const world = new World(tuning);
   const hud = new Hud();
   const cards = new ExcuseCards((index) => (pendingPick = index));
+  const prompts = new Prompts();
   const review = new ReviewSheet(() => restart());
   setUpPanelToggle();
 
@@ -68,9 +72,11 @@ async function start(): Promise<void> {
   let ticks = 0;
   let sneezing = false;
   let sinceBreeze = 0;
+  let shiftsWorked = 0;
 
   function restart(): void {
     world.reset();
+    shiftsWorked++;
     previous = { x: world.moth.x, y: world.moth.y };
     leftover = 0;
     sinceOver = 0;
@@ -84,6 +90,7 @@ async function start(): Promise<void> {
 
   function handleEvents(): void {
     for (const e of world.takeEvents()) {
+      prompts.see(e);
       if (e.type === 'flap') {
         moth.flap();
         effects.blow(e.x, e.y);
@@ -140,6 +147,7 @@ async function start(): Promise<void> {
     if (!document.hidden) return;
     sound.hum(false, 0);
     sound.perform(0, false, 0);
+    sound.draught(0);
   });
 
   let pendingFlap = false;
@@ -239,7 +247,8 @@ async function start(): Promise<void> {
     shop.update(clock, world.time / t.shift.length, boss.lamp);
     shop.register.update(world.result ? 0 : mood.acting, dt);
     const summary = world.result !== null && sinceOver >= SUMMARY_AT[world.result];
-    hud.update(world, focused, input.touched);
+    hud.update(world, focused, input.touched || !shiftsWorked);
+    prompts.update(world, running, (px, py) => stage.place(px, py), x, y);
     cards.update(world);
     if (review.update(world, summary)) sound.paper();
     panel.update(world, dt);
@@ -251,7 +260,7 @@ async function start(): Promise<void> {
       zoom = 2.6 + freeze.since * 0.05;
     } else if (freeze) {
       zoom = 1 + (tuning.comedy.zoom - 1) * (still ? creepIn(caught ?? 1) : 1);
-      const shaken = screaming === null ? 0 : 0.05;
+      const shaken = screaming === null || calm.matches ? 0 : 0.05;
       // Up a little while the excuses are showing, so they cover the apron and not the face.
       focus = { x: face.x + Math.sin(clock * 71) * shaken, y: face.y - 0.42 * creepIn(caught ?? 1) + Math.sin(clock * 93) * shaken };
     } else if (savouring) {

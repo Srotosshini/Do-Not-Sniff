@@ -1,4 +1,5 @@
 import { tuning } from './config';
+import { spoken } from './data/lines';
 import type { Result } from './game/world';
 
 /**
@@ -351,7 +352,7 @@ export class Sound {
 
   /** The boss, a word at a time and in no hurry. */
   mutter(line: string): void {
-    const words = line.replace(/^TODO:/, '').trim().split(/\s+/).length;
+    const words = spoken(line).split(/\s+/).length;
     for (let i = 0; i < words; i++) {
       const hz = (124 + Math.random() * 28) * (i === words - 1 ? 0.8 : 1);
       this.tone(hz, 0.75 + i * 0.16, 0.15, 0.36, 'triangle', hz * 0.9);

@@ -77,6 +77,7 @@ export const SPEC = {
     warning: s(1, 0, 4, 0.05, 'Goes quiet for', 'From the hum stopping to him starting to turn.'),
     turnTime: s(0.8, 0, 2, 0.05, 'Time to turn', 'He sees nothing until he is all the way round.'),
     lookTime: s(2.4, 0.2, 8, 0.1, 'Looks for'),
+    mercy: s(2, 0, 4, 0.1, 'Mercy after a tumble', 'He never falls silent while the moth is tumbling, or for this long after. At 0 he does not care.'),
     falseAlarms: s(0, 0, 1, 0.05, 'False alarms', 'Share of tunes with a pause in them that means nothing. An excuse raises it.'),
   },
   till: {

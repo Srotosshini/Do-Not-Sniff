@@ -299,6 +299,9 @@ export class World {
   }
 
   private stepBoss(dt: number): void {
+    // Nobody should be caught because of a silence they could do nothing about.
+    const { mercy } = this.t.boss;
+    if (mercy > 0 && this.moth.stun > 0) this.boss.humOn(this.moth.stun + mercy);
     this.tell(this.boss.step(dt));
     if (this.boss.phase !== 'looking' || this.atTill) return;
     // One strike a look: he turns back to the desk after it.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROOM, SPEC, defaultTuning } from '../src/config';
 import excuseData from '../src/data/excuses.json';
+import { spoken } from '../src/data/lines';
 import reviewData from '../src/data/review.json';
 import { EXCUSES, complicate } from '../src/game/excuses';
 import { writeReview } from '../src/game/review';
@@ -220,7 +221,7 @@ describe('the writing', () => {
 
   it('keeps every line under twelve words, with no exclamation marks', () => {
     for (const line of lines) {
-      expect(line.replace(/^TODO:\s*/, '').trim().split(/\s+/).length, line).toBeLessThan(12);
+      expect(spoken(line).split(/\s+/).length, line).toBeLessThan(12);
       expect(line).not.toContain('!');
     }
   });

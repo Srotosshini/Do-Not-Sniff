@@ -50,6 +50,16 @@ describe('boss', () => {
     }
   });
 
+  it('never falls silent while the moth is tumbling, or just after', () => {
+    const { world, tuning } = make();
+    run(world, 4.9);
+    world.moth.stun = 1;
+    const [quiet] = run(world, 6).filter((e) => e.event.type === 'boss');
+    expect(quiet.at).toBeCloseTo(1 + tuning.boss.mercy, 1);
+    // The usual warning still follows.
+    expect(world.boss.phase).not.toBe('working');
+  });
+
   it('gives nothing to a moth at the till', () => {
     const { world } = make();
     run(world, 80);

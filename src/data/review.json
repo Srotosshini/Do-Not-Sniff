@@ -8,33 +8,36 @@
   ],
   "remarks": {
     "sales": [
-      { "upTo": 0, "line": "TODO: on no sales" },
-      { "upTo": 2, "line": "TODO: on a few sales" },
-      { "line": "TODO: on plenty of sales" }
+      { "upTo": 0, "line": "DRAFT: Nobody bought anything. I did notice." },
+      { "upTo": 2, "line": "DRAFT: Some candles were sold. That is the job." },
+      { "line": "DRAFT: Good numbers. Please do not expect a bonus." }
     ],
     "strikes": [
-      { "upTo": 0, "line": "TODO: on no strikes" },
-      { "upTo": 2, "line": "TODO: on some strikes" },
-      { "line": "TODO: on too many strikes" }
+      { "upTo": 0, "line": "DRAFT: None. I must have been busy." },
+      { "upTo": 2, "line": "DRAFT: We have spoken about this. We will again." },
+      { "line": "DRAFT: That is the limit. It is on the poster." }
     ],
     "favourite": [
-      { "upTo": 0, "line": "TODO: on having no favourite candle" },
-      { "line": "TODO: on having a favourite candle" }
+      { "upTo": 0, "line": "DRAFT: No preference. That is usually a good sign." },
+      { "upTo": 1, "line": "DRAFT: It is closest to the till. That is no excuse." },
+      { "upTo": 3, "line": "DRAFT: Staff should not have a favourite candle." },
+      { "upTo": 4, "line": "DRAFT: That one is next to my desk. I was there." },
+      { "line": "DRAFT: That one is for display." }
     ],
     "staring": [
-      { "upTo": 0, "line": "TODO: on no staring" },
-      { "upTo": 14, "line": "TODO: on some staring" },
-      { "line": "TODO: on a great deal of staring" }
+      { "upTo": 0, "line": "DRAFT: Thank you." },
+      { "upTo": 14, "line": "DRAFT: Most people look at a candle once." },
+      { "line": "DRAFT: I timed it. I had nothing else to do." }
     ],
     "blownOut": [
-      { "upTo": 0, "line": "TODO: on no candles blown out" },
-      { "upTo": 9, "line": "TODO: on some candles blown out" },
-      { "line": "TODO: on far too many candles blown out" }
+      { "upTo": 0, "line": "DRAFT: All of them stayed lit. Noted." },
+      { "upTo": 9, "line": "DRAFT: Each one costs us a match." },
+      { "line": "DRAFT: We are out of matches." }
     ]
   },
   "verdict": {
-    "bliss": "TODO: his verdict when Bliss was reached",
-    "sunrise": "TODO: his verdict when the night ran out",
-    "strikes": "TODO: his verdict on letting it go"
+    "bliss": "DRAFT: You seem very happy. See me on Monday.",
+    "sunrise": "DRAFT: You lasted the night. There is another one tonight.",
+    "strikes": "DRAFT: We are letting you go. Keep the moustache."
   }
 }

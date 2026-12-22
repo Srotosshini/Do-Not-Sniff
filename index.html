@@ -30,7 +30,19 @@
         <span id="clock" role="timer">1:30</span>
       </header>
       <div id="stage">
+        <section id="title">
+          <h1>Do Not Sniff</h1>
+          <p>Fill the Bliss meter before sunrise. Do not let the boss see.</p>
+          <div id="controls">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly</span>
+            <span><kbd class="wide">Space</kbd> flap</span>
+          </div>
+          <p id="open">Press any of them to open the shop</p>
+        </section>
         <p id="ready" hidden>Fly to start the shift</p>
+        <p id="hint" role="status" hidden></p>
+        <div id="press" aria-hidden="true" hidden><kbd class="wide">Space</kbd></div>
+        <p id="note" role="status" hidden></p>
         <p id="caught" role="alert" hidden></p>
         <ul id="troubles" aria-label="Complications"></ul>
         <section id="asking" aria-label="Excuses" hidden>

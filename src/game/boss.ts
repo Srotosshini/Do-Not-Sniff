@@ -43,6 +43,11 @@ export class Boss {
     return this.enter(NEXT[this.phase]);
   }
 
+  /** Hums on for at least this long, if he is humming at all. */
+  humOn(seconds: number): void {
+    if (this.phase === 'working') this.left = Math.max(this.left, seconds);
+  }
+
   /** Something annoyed him. The hum still stops first, so the warning is always honest. */
   interrupt(): BossPhase | null {
     this.rest = 0;

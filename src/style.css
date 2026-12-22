@@ -204,6 +204,158 @@ button:focus-visible {
   font: 28px/1.2 var(--serif);
 }
 
+/* Before the first shift. The shop is there behind it, with the lights down. */
+#title {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3cqh, 24px);
+  padding: 12px 20px;
+  text-align: center;
+  background: radial-gradient(ellipse 62% 74% at 50% 48%, rgb(5 8 15 / 0.92) 30%, rgb(5 8 15 / 0.28) 100%);
+  text-shadow: 0 2px 16px #000;
+}
+
+#title.gone {
+  visibility: hidden;
+  opacity: 0;
+}
+
+#title h1 {
+  margin: 0;
+  color: #ffd79a;
+  font: min(19.5cqh, 13.5cqw) / 0.95 var(--serif);
+  text-shadow: 0 0 0.5em rgb(255 150 60 / 0.55), 0 0 0.12em rgb(255 190 110 / 0.5);
+}
+
+#title p {
+  margin: 0;
+  text-wrap: balance;
+  font-size: clamp(17px, 4.4cqh, 27px);
+  line-height: 1.25;
+}
+
+#controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 30px;
+  font-size: clamp(17px, 4.4cqh, 27px);
+}
+
+#controls span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#controls kbd,
+#press kbd {
+  background: #f0e4c9;
+  color: #2a1d1a;
+  text-shadow: none;
+  box-shadow: 0 3px 0 #a08c66;
+}
+
+#title #open {
+  color: #ffc772;
+}
+
+/* What a new player has not found out yet. */
+#hint {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 5%;
+  margin: 0;
+  padding: 0 16px;
+  text-align: center;
+  font-size: clamp(18px, 5cqh, 28px);
+  line-height: 1.2;
+  text-shadow: 0 2px 16px #000, 0 0 4px #000, 0 0 2px #000;
+  pointer-events: none;
+}
+
+#press,
+#note {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+#press kbd {
+  display: block;
+  margin: -34px 0 0 -38px;
+}
+
+/* A paper note beside the till, pointing at it. */
+#note {
+  width: max-content;
+  max-width: 11em;
+  text-wrap: balance;
+  margin-top: -1.3em;
+  padding: 0.4em 0.7em;
+  border-radius: 2px;
+  background: #efe2c6;
+  color: #2a1d1a;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.6);
+  font-size: clamp(16px, 4cqh, 23px);
+  line-height: 1.15;
+}
+
+#note::before {
+  content: '';
+  position: absolute;
+  top: 1em;
+  left: -0.55em;
+  border: 0.55em solid transparent;
+  border-left: 0;
+  border-right-color: #efe2c6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #title {
+    transition: opacity 0.6s, visibility 0.6s;
+  }
+
+  #open {
+    animation: glow 2.4s ease-in-out infinite alternate;
+  }
+
+  #press kbd {
+    animation: pressed 0.5s ease-in-out infinite alternate;
+  }
+
+  #note.go {
+    animation: point 0.32s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.6;
+  }
+}
+
+@keyframes pressed {
+  to {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #a08c66;
+  }
+}
+
+@keyframes point {
+  to {
+    transform: translateX(-8px);
+  }
+}
+
 /* A line nobody has written yet. */
 .todo {
   font: 600 0.58em/1 system-ui, sans-serif;
@@ -284,6 +436,7 @@ button:focus-visible {
   padding: 10px clamp(8px, 1.6cqw, 16px) 12px;
   border-radius: 3px;
   font: clamp(17px, 3.9cqh, 25px) / 1.16 var(--serif);
+  text-wrap: balance;
 }
 
 #cards button:nth-child(1) {
@@ -316,6 +469,11 @@ kbd {
   background: #2a1d1a;
   color: #f6ecd6;
   font: 700 17px/30px system-ui, sans-serif;
+  text-align: center;
+}
+
+kbd.wide {
+  width: 76px;
 }
 
 #reply {
@@ -330,6 +488,7 @@ kbd {
 
 #reply p {
   margin: 0;
+  text-wrap: balance;
 }
 
 #reply-line {

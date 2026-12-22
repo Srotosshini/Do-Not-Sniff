@@ -58,6 +58,13 @@ export class Stage {
     return (this.zoom * height) / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
   }
 
+  /** Where a spot on the moth's plane is on the page, in pixels from the top left of the shop. */
+  place(x: number, y: number): { x: number; y: number } {
+    const { clientWidth: w, clientHeight: h } = this.host;
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * CAMERA_Z;
+    return { x: (w / 2) * (1 + x / (half * this.camera.aspect)), y: (h / 2) * (1 - (y - CAMERA_Y) / half) };
+  }
+
   /**
    * Enlarges the picture around a spot on the moth's plane. The camera itself stays
    * put, so nothing in the room shifts: it is a push in on a still photograph.
