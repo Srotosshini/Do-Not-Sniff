@@ -1,11 +1,18 @@
 @import '@fontsource/im-fell-double-pica/latin-400.css';
 
+/* The shop's own font has old-style digits, where 1:10 reads as I:IO. */
+@font-face {
+  font-family: 'Plain Digits';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif'), local('LiberationSerif');
+  unicode-range: U+25, U+30-39;
+}
+
 :root {
   color-scheme: dark;
   --ground: #05080f;
   --text: #dfe9f2;
   --quiet: #8ea3bd;
-  --serif: 'IM FELL Double Pica', Georgia, serif;
+  --serif: 'Plain Digits', 'IM FELL Double Pica', Georgia, serif;
 }
 
 * {
@@ -39,17 +46,50 @@ main {
 
 header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 12px;
   padding: 12px 16px 4px;
-}
-
-.label {
   font: 28px/1 var(--serif);
 }
 
+header .label:not(:first-child) {
+  margin-left: 14px;
+  color: var(--quiet);
+}
+
+#strikes {
+  display: flex;
+  gap: 7px;
+}
+
+/* An empty ring, crossed out in red once used. */
+#strikes i {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #55698a;
+  border-radius: 50%;
+}
+
+#strikes .used {
+  border-color: transparent;
+  border-radius: 0;
+  background:
+    linear-gradient(45deg, transparent 43%, #ff5a48 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, #ff5a48 43% 57%, transparent 57%);
+}
+
+#clock {
+  min-width: 2.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+#clock.late {
+  color: #ffb070;
+}
+
 #meter {
-  flex: 1;
+  flex: 1 1 160px;
   height: 10px;
   padding: 2px;
   border: 1px solid #3a4c68;
@@ -103,6 +143,88 @@ button:focus-visible {
   background: radial-gradient(ellipse at 50% 48%, transparent 66%, var(--ground) 110%);
 }
 
+/* It closes in while the boss is not humming, and turns red on a strike. */
+#stage::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 48%, transparent 32%, rgb(3 5 12 / 0.72) 95%);
+  transition: opacity 0.18s;
+}
+
+#stage.hushed::before {
+  opacity: 1;
+}
+
+#stage.struck::before {
+  opacity: 1;
+  background: radial-gradient(ellipse at 50% 48%, transparent 22%, rgb(128 16 26 / 0.6) 60%, transparent 98%);
+}
+
+#caught,
+#ready {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 2px 16px #000, 0 0 4px #000;
+}
+
+/* Low down, so it never covers the guilty party. */
+#caught {
+  bottom: 7%;
+  font: 76px/1 var(--serif);
+  color: #ffd9cf;
+}
+
+#ready {
+  bottom: 9%;
+  font: 28px/1.2 var(--serif);
+}
+
+#over {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgb(5 8 15 / 0.82), rgb(5 8 15 / 0.4) 75%);
+}
+
+#over h1 {
+  margin: 0;
+  font: 76px/1.1 var(--serif);
+}
+
+#over p {
+  margin: 6px 0 0;
+  font-size: 24px;
+}
+
+#over button {
+  margin-top: 26px;
+  padding: 0 26px;
+  border: 1px solid #ffc772;
+  border-radius: 24px;
+  color: #ffc772;
+  font: 26px/1 var(--serif);
+  min-height: 52px;
+}
+
+#over #over-key {
+  font-size: 18px;
+  color: var(--quiet);
+}
+
 #stage canvas {
   position: absolute;
   inset: 0;
@@ -111,7 +233,7 @@ button:focus-visible {
 
 #focus {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   inset: 0;
   width: 100%;
   border-radius: 0;
@@ -129,17 +251,11 @@ footer {
 }
 
 footer p {
-  order: -1;
   margin: 0 auto 0 0;
-  display: flex;
-  align-items: center;
-}
-
-#restart {
-  color: #ffc772;
 }
 
 #keys,
+#sound,
 #toggle {
   color: var(--quiet);
 }

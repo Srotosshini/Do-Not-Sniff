@@ -5,8 +5,12 @@ import { World, type Controls, type GameEvent } from '../src/game/world';
 const DT = 1 / 120;
 const idle: Controls = { x: 0, y: 0, flap: false };
 
+/** A shop with nobody else in it and no sunrise, for testing flight and flames. */
 function make() {
   const tuning = defaultTuning();
+  tuning.boss.workMin = tuning.boss.workMax = 1e6;
+  tuning.customer.gapMin = tuning.customer.gapMax = 1e6;
+  tuning.shift.length = 1e6;
   const world = new World(tuning);
   return { tuning, world };
 }
@@ -30,10 +34,10 @@ function place(world: World, candle: number, distance: number, angle = 0) {
 
 describe('start', () => {
   it('leaves an untouched moth alone, out of range of every flame', () => {
-    const { world } = make();
+    const { world, tuning } = make();
     run(world, 10);
     expect(world.bliss).toBe(0);
-    expect(world.moth.x).toBe(ROOM.startX);
+    expect(world.moth.x).toBe(tuning.till.x);
     expect(world.candles.every((c) => c.lit)).toBe(true);
   });
 });
@@ -65,7 +69,7 @@ describe('Bliss', () => {
     expect(world.bliss).toBe(before);
   });
 
-  it('stops at full and reports it once', () => {
+  it('wins the shift when full, once', () => {
     const { world, tuning } = make();
     tuning.bliss.perSecond = 1000;
     const events: GameEvent[] = [];
@@ -75,7 +79,7 @@ describe('Bliss', () => {
       events.push(...world.takeEvents());
     }
     expect(world.bliss).toBe(BLISS_FULL);
-    expect(events.filter((e) => e.type === 'blissFull')).toHaveLength(1);
+    expect(events.filter((e) => e.type === 'over')).toEqual([{ type: 'over', result: 'bliss' }]);
   });
 });
 

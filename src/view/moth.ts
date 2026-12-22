@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Candle, Moth } from '../game/world';
 import * as art from './mothArt';
 import { card, type Card } from './paint';
+import { candleWarmth, puppetPart } from './puppet';
 
 /** Painted size to shop size. */
 const SCALE = 0.8;
@@ -127,23 +128,9 @@ export class MothView {
   }
 
   private part({ geometry, texture }: Card, order: number, shadow = false): THREE.Mesh<THREE.PlaneGeometry> {
-    // Painted colours are used as they are. Candlelight is mixed in by hand in update().
-    const material = new THREE.MeshBasicMaterial({
-      map: texture,
-      transparent: true,
-      depthWrite: false,
-      // Never hidden by the ceiling, walls or foreground: the player must always see it.
-      depthTest: false,
-      side: THREE.DoubleSide,
-      toneMapped: false,
-    });
-    this.materials.push(material);
-    const m = new THREE.Mesh(geometry, material);
-    m.renderOrder = order;
-    if (shadow) {
-      m.castShadow = true;
-      m.customDistanceMaterial = new THREE.MeshDistanceMaterial({ map: texture, alphaTest: 0.5, side: THREE.DoubleSide });
-    }
+    // Never hidden by the ceiling, walls or foreground: the player must always see it.
+    const m = puppetPart({ geometry, texture }, order, { shadow, onTop: true });
+    this.materials.push(m.material);
     return m;
   }
 
@@ -244,9 +231,7 @@ export class MothView {
 
   /** Cool in the dark, warm by a flame, black for a while after a singe. */
   private lightUp(candles: Candle[], x: number, y: number, dt: number): void {
-    let light = 0;
-    for (const c of candles) if (c.lit) light += 1 / (1 + 0.45 * ((c.x - x) ** 2 + (c.y - y) ** 2));
-    this.warmth += (Math.min(1, light) - this.warmth) * (1 - Math.exp(-7 * dt));
+    this.warmth += (candleWarmth(candles, x, y) - this.warmth) * (1 - Math.exp(-7 * dt));
     this.soot = Math.max(0, this.soot - dt / 5);
     this.tone.copy(MOONLIT).lerp(CANDLELIT, this.warmth).lerp(SOOT, Math.min(0.82, this.soot * 1.3));
     for (const m of this.materials) m.color.copy(this.tone);

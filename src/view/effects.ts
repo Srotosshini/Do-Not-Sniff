@@ -161,6 +161,17 @@ export class Effects {
     }
   }
 
+  /** A small fountain of change. */
+  coins(x: number, y: number): void {
+    for (let i = 0; i < 18; i++)
+      this.add({
+        x: x + (Math.random() - 0.5) * 0.8, y, z: 0.1,
+        vx: (Math.random() - 0.5) * 2.4, vy: 2.4 + Math.random() * 2.2,
+        life: 0.7 + Math.random() * 0.5, size: 0.08 + Math.random() * 0.08,
+        r: 1, g: 0.74, b: 0.32,
+      });
+  }
+
   /** Soot trailing from a tumbling moth. */
   soot(x: number, y: number): void {
     this.add({ x, y, z: -0.05, vy: 0.4, life: 0.9, size: 0.45, grow: 0.5, r: 0.03, g: 0.03, b: 0.06, alpha: 0.42, shine: 0 });

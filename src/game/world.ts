@@ -1,4 +1,6 @@
 import { BLISS_FULL, ROOM, type Tuning } from '../config';
+import { Boss, type BossPhase } from './boss';
+import { Customer } from './customer';
 
 /**
  * The rules of the game, with no rendering in them. The view reads this state
@@ -49,21 +51,38 @@ export type GameEvent =
   | { type: 'relit'; candle: number }
   | { type: 'singed'; candle: number }
   | { type: 'bounced'; speed: number }
-  | { type: 'blissFull'; time: number };
+  | { type: 'boss'; phase: BossPhase }
+  | { type: 'strike'; count: number }
+  | { type: 'bell' }
+  | { type: 'sale' }
+  | { type: 'walkedOut' }
+  | { type: 'over'; result: Result };
+
+/** How a shift ends: Bliss filled, too many strikes, or the sun came up first. */
+export type Result = 'bliss' | 'strikes' | 'sunrise';
 
 export class World {
   time = 0;
   bliss = 0;
   /** Bliss per second right now. */
   blissRate = 0;
-  /** Set once, when Bliss first fills. */
-  fullAt: number | null = null;
-  moth: Moth = freshMoth();
+  strikes = 0;
+  sales = 0;
+  /** Seconds left of the pause after a strike. Nothing moves until it is over. */
+  paused = 0;
+  /** Set once, when the shift ends. */
+  result: Result | null = null;
+  moth!: Moth;
+  boss!: Boss;
+  customer!: Customer;
   candles: Candle[] = [];
 
   private events: GameEvent[] = [];
 
-  constructor(private readonly t: Tuning) {
+  constructor(
+    private readonly t: Tuning,
+    private readonly random: () => number = Math.random,
+  ) {
     this.reset();
   }
 
@@ -71,8 +90,14 @@ export class World {
     this.time = 0;
     this.bliss = 0;
     this.blissRate = 0;
-    this.fullAt = null;
-    this.moth = freshMoth();
+    this.strikes = 0;
+    this.sales = 0;
+    this.paused = 0;
+    this.result = null;
+    // The moth starts the shift at the till, where it should be.
+    this.moth = freshMoth(this.t.till.x, this.t.till.y);
+    this.boss = new Boss(this.t, this.random);
+    this.customer = new Customer(this.t, this.random);
     this.candles = Array.from({ length: ROOM.candles }, () => ({
       x: 0,
       y: 0,
@@ -91,6 +116,16 @@ export class World {
     const out = this.events;
     this.events = [];
     return out;
+  }
+
+  get atTill(): boolean {
+    const { till } = this.t;
+    return Math.hypot(this.moth.x - till.x, this.moth.y - till.y) < till.reach;
+  }
+
+  /** Seconds until sunrise. */
+  get remaining(): number {
+    return Math.max(0, this.t.shift.length - this.time);
   }
 
   /** The lit flame pulling hardest, or null when nothing is. */
@@ -112,6 +147,12 @@ export class World {
   }
 
   step(dt: number, controls: Controls): void {
+    if (this.result) return;
+    if (this.paused > 0) {
+      this.paused = Math.max(0, this.paused - dt);
+      if (this.paused === 0 && this.strikes >= this.t.shift.strikes) this.end('strikes');
+      return;
+    }
     const { t, moth } = this;
     this.time += dt;
     this.placeCandles();
@@ -160,6 +201,40 @@ export class World {
 
     this.fillBliss(dt, stunned);
     if (!stunned && moth.touchFree === 0) this.checkTouch();
+
+    if (this.bliss >= BLISS_FULL) this.end('bliss');
+    else if (this.remaining === 0) this.end('sunrise');
+    else {
+      this.stepCustomer(dt);
+      this.stepBoss(dt);
+    }
+  }
+
+  private end(result: Result): void {
+    this.result = result;
+    this.events.push({ type: 'over', result });
+  }
+
+  private stepCustomer(dt: number): void {
+    const news = this.customer.step(dt, this.atTill);
+    if (!news) return;
+    this.events.push({ type: news });
+    if (news === 'sale') this.sales++;
+    if (news === 'walkedOut') this.tell(this.boss.interrupt());
+  }
+
+  private stepBoss(dt: number): void {
+    this.tell(this.boss.step(dt));
+    if (this.boss.phase !== 'looking' || this.atTill) return;
+    // One strike a look: he turns back to the desk after it.
+    this.strikes++;
+    this.paused = Math.max(1e-6, this.t.shift.strikePause);
+    this.events.push({ type: 'strike', count: this.strikes });
+    this.tell(this.boss.lookAway());
+  }
+
+  private tell(phase: BossPhase | null): void {
+    if (phase) this.events.push({ type: 'boss', phase });
   }
 
   private placeCandles(): void {
@@ -304,7 +379,8 @@ export class World {
 
   private fillBliss(dt: number, stunned: boolean): void {
     const { t } = this;
-    const near = stunned ? null : this.nearestFlame();
+    // No Bliss at the till, or its edge near a candle would be a safe place to fill up.
+    const near = stunned || this.atTill ? null : this.nearestFlame();
     if (!near) {
       this.blissRate = 0;
       return;
@@ -313,10 +389,6 @@ export class World {
     const closeness = Math.min(1, Math.max(0, (t.flame.range - near.distance) / span));
     this.blissRate = t.bliss.perSecond * closeness ** t.bliss.falloff;
     this.bliss = Math.min(BLISS_FULL, this.bliss + this.blissRate * dt);
-    if (this.bliss >= BLISS_FULL && this.fullAt === null) {
-      this.fullAt = this.time;
-      this.events.push({ type: 'blissFull', time: this.time });
-    }
   }
 
   private stayInRoom(bounce: number): void {
@@ -354,10 +426,10 @@ function distanceToPath(p: Point, a: Point, b: Point): number {
   return Math.hypot(a.x + dx * along - p.x, a.y + dy * along - p.y);
 }
 
-function freshMoth(): Moth {
+function freshMoth(x: number, y: number): Moth {
   return {
-    x: ROOM.startX,
-    y: ROOM.startY,
+    x,
+    y,
     vx: 0,
     vy: 0,
     stun: 0,

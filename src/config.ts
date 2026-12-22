@@ -38,7 +38,7 @@ export const SPEC = {
     touchRadius: s(0.62, 0.2, 1.5, 0.02, 'Touch radius', 'Closer than this and the moth is singed.'),
   },
   bliss: {
-    perSecond: s(9, 0.5, 30, 0.25, 'Best rate /s', 'Bliss per second right at the touch radius. Full is 100.'),
+    perSecond: s(6.5, 0.5, 30, 0.25, 'Best rate /s', 'Bliss per second right at the touch radius. Full is 100.'),
     falloff: s(1.6, 0.2, 5, 0.1, 'Distance falloff', 'Higher rewards getting closer.'),
   },
   pull: {
@@ -66,6 +66,28 @@ export const SPEC = {
     bounce: s(0.7, 0, 0.95, 0.05, 'Tumble bounce'),
     grace: s(0.6, 0, 3, 0.1, 'Grace after', 'Flames cannot pull or singe for this long after a tumble.'),
   },
+  shift: {
+    length: s(90, 20, 240, 5, 'Until sunrise'),
+    strikes: s(3, 1, 9, 1, 'Strikes allowed', 'The last one ends the shift.'),
+    strikePause: s(1.3, 0, 4, 0.1, 'Pause on a strike', 'Everything stops for this long.'),
+  },
+  boss: {
+    workMin: s(7, 1, 30, 0.5, 'Hums at least'),
+    workMax: s(14, 1, 40, 0.5, 'Hums at most'),
+    warning: s(1, 0, 4, 0.05, 'Goes quiet for', 'From the hum stopping to him starting to turn.'),
+    turnTime: s(0.8, 0, 2, 0.05, 'Time to turn', 'He sees nothing until he is all the way round.'),
+    lookTime: s(2.4, 0.2, 8, 0.1, 'Looks for'),
+  },
+  till: {
+    x: s(-6.3, -7, 7, 0.1, 'Till across'),
+    y: s(4.4, 1.8, 7.6, 0.1, 'Till up'),
+    reach: s(1.2, 0.4, 3, 0.05, 'Till size', 'Closer than this counts as at the till. No Bliss fills there.'),
+  },
+  customer: {
+    gapMin: s(13, 1, 60, 1, 'Next bell after'),
+    gapMax: s(20, 1, 60, 1, 'and at most'),
+    patience: s(6, 1, 20, 0.5, 'Waits for', 'Then the boss turns around early.'),
+  },
   // Keep neighbours about 3.7 apart or more. Closer than that and the moth can
   // hover between two flames whose pulls cancel out, and never needs to flap.
   layout: {
@@ -90,6 +112,10 @@ export const GROUP_LABELS: Record<keyof typeof SPEC, string> = {
   flap: 'Flap',
   candle: 'Candles',
   singe: 'Singe',
+  shift: 'Shift',
+  boss: 'Boss',
+  till: 'Till',
+  customer: 'Customers',
   layout: 'Candle positions',
 };
 
@@ -117,9 +143,6 @@ export const ROOM = {
   maxX: 7.4,
   minY: 0.75,
   maxY: 8.3,
-  /** The moth starts by the till, out of range of every flame. */
-  startX: -6.3,
-  startY: 4.4,
   candles: 5,
 } as const;
 

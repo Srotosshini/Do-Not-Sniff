@@ -129,36 +129,50 @@ export function backWall(c: Ctx): void {
   }
 }
 
-/** The moon and mist outside, with leaded gothic tracery. Origin at the sill's middle. */
-export function moonWindow(c: Ctx): void {
+/** Outside, by night or at dawn, behind leaded gothic tracery. Origin at the sill's middle. */
+export function windowView(c: Ctx, dawn: boolean): void {
   const { w, h } = WINDOW;
   const shape = arch(0, 0, w, h);
   c.save();
   c.clip(shape);
-  const sky = c.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#a9c8e0');
-  sky.addColorStop(0.45, '#6d94c0');
-  sky.addColorStop(1, '#2b4a7c');
-  c.fillStyle = sky;
-  c.fillRect(-w, -1, w * 2, h + 2);
-  const moon = c.createRadialGradient(0.35, 2.55, 0.5, 0.35, 2.55, 2.3);
-  moon.addColorStop(0, 'rgba(240,250,255,0.9)');
-  moon.addColorStop(0.2, 'rgba(210,232,248,0.45)');
-  moon.addColorStop(1, 'rgba(160,200,235,0)');
-  c.fillStyle = moon;
-  c.fillRect(-w, -1, w * 2, h + 2);
-  c.fillStyle = '#f7fcff';
-  c.beginPath();
-  c.arc(0.35, 2.55, 0.6, 0, 7);
-  c.fill();
-  c.fillStyle = 'rgba(178,204,226,0.5)';
-  for (const [x, y, r] of [[0.15, 2.7, 0.13], [0.5, 2.4, 0.17], [0.55, 2.8, 0.07], [0.2, 2.3, 0.08]] as const) {
+  if (dawn) {
+    const sky = c.createLinearGradient(0, 0, 0, h);
+    for (const [at, color] of [[0, '#ffe2a6'], [0.2, '#ffb877'], [0.42, '#e98d80'], [0.7, '#9a7fae'], [1, '#5a6ba6']] as const) sky.addColorStop(at, color);
+    c.fillStyle = sky;
+    c.fillRect(-w, -1, w * 2, h + 2);
+    const sun = c.createRadialGradient(0.3, 0.75, 0.1, 0.3, 0.75, 2.4);
+    sun.addColorStop(0, 'rgba(255,252,226,1)');
+    sun.addColorStop(0.22, 'rgba(255,238,176,0.85)');
+    sun.addColorStop(1, 'rgba(255,190,120,0)');
+    c.fillStyle = sun;
+    c.fillRect(-w, -1, w * 2, h + 2);
+  } else {
+    const sky = c.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#a9c8e0');
+    sky.addColorStop(0.45, '#6d94c0');
+    sky.addColorStop(1, '#2b4a7c');
+    c.fillStyle = sky;
+    c.fillRect(-w, -1, w * 2, h + 2);
+    const moon = c.createRadialGradient(0.35, 2.55, 0.5, 0.35, 2.55, 2.3);
+    moon.addColorStop(0, 'rgba(240,250,255,0.9)');
+    moon.addColorStop(0.2, 'rgba(210,232,248,0.45)');
+    moon.addColorStop(1, 'rgba(160,200,235,0)');
+    c.fillStyle = moon;
+    c.fillRect(-w, -1, w * 2, h + 2);
+    c.fillStyle = '#f7fcff';
     c.beginPath();
-    c.arc(x, y, r, 0, 7);
+    c.arc(0.35, 2.55, 0.6, 0, 7);
     c.fill();
+    c.fillStyle = 'rgba(178,204,226,0.5)';
+    for (const [x, y, r] of [[0.15, 2.7, 0.13], [0.5, 2.4, 0.17], [0.55, 2.8, 0.07], [0.2, 2.3, 0.08]] as const) {
+      c.beginPath();
+      c.arc(x, y, r, 0, 7);
+      c.fill();
+    }
   }
   // Rooftops in the mist.
-  for (const [color, lift] of [['rgba(70,102,148,0.75)', 0.5], ['rgba(28,48,88,0.95)', 0]] as const) {
+  const roofs = dawn ? ['rgba(150,96,118,0.7)', 'rgba(74,50,88,0.95)'] : ['rgba(70,102,148,0.75)', 'rgba(28,48,88,0.95)'];
+  for (const [color, lift] of [[roofs[0], 0.5], [roofs[1], 0]] as const) {
     c.fillStyle = color;
     c.beginPath();
     c.moveTo(-2, -1);

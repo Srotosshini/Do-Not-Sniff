@@ -17,7 +17,8 @@ npm run dev
 
 ## Controls
 
-WASD to fly, Space to flap.
+WASD to fly, Space to flap. Fill the Bliss meter before sunrise. When the boss
+stops humming, get back to the till. Three strikes end the shift.
 
 ## Tuning
 
@@ -28,10 +29,12 @@ in the browser. "Copy my changes" gives you only what differs from the file.
 ## Where things are
 
 - `src/config.ts`: all tuning values
-- `src/game/world.ts`: the rules, with no rendering in them
-- `src/view/`: the shop, candles, moth and effects
-- `src/view/mothArt.ts` and `shopArt.ts`: everything painted by hand, part by part
-- `src/ui/`: the Bliss meter and Tuning panel
+- `src/game/`: the rules, with no rendering in them. `world.ts` runs the shift,
+  `boss.ts` and `customer.ts` hold their timing
+- `src/audio.ts`: the hum, bell, sale and strike, all synthesised
+- `src/view/`: the shop, till, candles, moth, boss and effects
+- `src/view/*Art.ts`: everything painted by hand, part by part
+- `src/ui/`: Bliss, time, strikes and the Tuning panel
 
 ## Look
 
@@ -43,6 +46,6 @@ obviously fake.
 ## Build order
 
 - [x] 1. Moth, candles, Bliss, growing pull and flap
-- [ ] 2. Boss, till, bell, strikes, win and lose
+- [x] 2. Boss, till, bell, strikes, win and lose
 - [ ] 3. Comedy animations and sound
 - [ ] 4. Lies and paperwork

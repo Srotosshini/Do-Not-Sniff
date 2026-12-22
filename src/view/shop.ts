@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROOM } from '../config';
-import { card, type Card } from './paint';
+import { card, softDot, type Card } from './paint';
 import { ball, box, matte, mesh, rod, turned } from './shapes';
 import * as art from './shopArt';
 import { BACK_Z, FRONT_Z } from './stage';
@@ -13,16 +13,27 @@ const enamel = matte('#1d3140', { roughness: 0.35 });
 const paper = matte('#8d8f9c', { roughness: 0.9 });
 const wax = matte('#4a4a5e', { roughness: 0.6 });
 
+const MOONLIGHT = new THREE.Color('#ffffff');
+const SUNLIGHT = new THREE.Color('#ffb070');
+
 /** The room, and the parts of it that never keep still. */
 export class ShopView {
   readonly group = new THREE.Group();
   private readonly mists: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; speed: number; opacity: number }[] = [];
   private readonly beams: THREE.MeshBasicMaterial;
+  private readonly dawn: THREE.MeshBasicMaterial;
+  private readonly drawer: THREE.Object3D;
+  private readonly lamp: { light: THREE.PointLight; glow: THREE.Sprite };
+  private drawerOut = 0;
 
   /** Create after the sign font has loaded. */
   constructor() {
-    this.shell();
-    this.group.add(sign(), rafters(), till(), desk());
+    this.dawn = this.shell();
+    const counter = till();
+    const bossDesk = desk();
+    this.drawer = counter.drawer;
+    this.lamp = bossDesk.lamp;
+    this.group.add(sign(), rafters(), counter.group, bossDesk.group);
 
     const beams = this.flat(card([-1.6, -4.8, 8.4, 4.4], art.moonbeams, { detail: 60, blur: 14 }), [art.WINDOW.x, art.WINDOW.bottom, BACK_Z + 0.75], 3);
     this.beams = beams.material;
@@ -48,7 +59,20 @@ export class ShopView {
     this.flat(card([-13, -4.5, 13, 13.5], art.foreground, { detail: 78, blur: 3 }), [0, 0, FRONT_Z], 9);
   }
 
-  update(time: number): void {
+  /** The till drawer shoots out for a sale. */
+  sale(): void {
+    this.drawerOut = 1;
+  }
+
+  /** `night` runs from 0 at the start of the shift to 1 at sunrise. `lamp` is the boss's, 0 or 1. */
+  update(time: number, night: number, lamp: number, dt: number): void {
+    const dawn = THREE.MathUtils.smoothstep(night, 0.45, 1);
+    this.dawn.opacity = dawn;
+    this.beams.color.copy(MOONLIGHT).lerp(SUNLIGHT, dawn);
+    this.drawerOut = Math.max(0, this.drawerOut - dt * 1.6);
+    this.drawer.position.z = 0.1 + 0.55 * Math.sin(Math.PI * Math.min(1, this.drawerOut) ** 2);
+    this.lamp.light.intensity = lamp * 14;
+    this.lamp.glow.material.opacity = lamp;
     for (const m of this.mists) {
       m.mesh.position.x = Math.sin(time * m.speed) * 0.9;
       m.mesh.material.opacity = m.opacity * (0.85 + 0.15 * Math.sin(time * m.speed * 2.3 + 1));
@@ -66,7 +90,8 @@ export class ShopView {
     return m;
   }
 
-  private shell(): void {
+  /** Returns the dawn, which starts out invisible. */
+  private shell(): THREE.MeshBasicMaterial {
     const w = ROOM.halfWidth;
     const h = ROOM.height;
     const depth = FRONT_Z - BACK_Z;
@@ -83,8 +108,11 @@ export class ShopView {
     });
     this.group.add(mesh(wall.geometry, painted, { at: [0, 0, BACK_Z] }));
 
-    const pane = card([-1.6, -0.2, 1.6, 4.6], art.moonWindow, { detail: 190 });
-    this.flat(pane, [art.WINDOW.x, art.WINDOW.bottom, BACK_Z + 0.03], 1);
+    const view = (dawn: boolean, order: number) =>
+      this.flat(card([-1.6, -0.2, 1.6, 4.6], (c) => art.windowView(c, dawn), { detail: 190 }), [art.WINDOW.x, art.WINDOW.bottom, BACK_Z + 0.03], order);
+    view(false, 1);
+    const dawn = view(true, 1.5).material;
+    dawn.opacity = 0;
     this.group.add(box(3.3, 0.16, 0.5, wood, { at: [art.WINDOW.x, art.WINDOW.bottom - 0.08, BACK_Z + 0.24], cast: true }));
 
     const boards = card([-w, 0, w, depth], art.floorBoards, { detail: 100 });
@@ -100,6 +128,7 @@ export class ShopView {
       mesh(new THREE.PlaneGeometry(depth, h), side, { at: [-w, h / 2, midZ], rotate: [0, Math.PI / 2, 0] }),
       mesh(new THREE.PlaneGeometry(depth, h), side, { at: [w, h / 2, midZ], rotate: [0, -Math.PI / 2, 0] }),
     );
+    return dawn;
   }
 }
 
@@ -130,8 +159,7 @@ function rafters(): THREE.Group {
   return g;
 }
 
-/** Scenery for now. It starts mattering in step 2. */
-function till(): THREE.Group {
+function till(): { group: THREE.Group; drawer: THREE.Object3D } {
   const g = new THREE.Group();
   g.position.set(-6.2, 0, -1.35);
   g.add(
@@ -146,7 +174,10 @@ function till(): THREE.Group {
 
   // A grand old cash register.
   const r = new THREE.Group();
-  r.position.set(-0.1, 2.12, 0.1);
+  // Right under where the moth works.
+  r.position.set(-0.55, 2.12, 0.1);
+  const drawer = box(1.3, 0.22, 0.9, wood, { at: [0, 0.2, 0.1], cast: true });
+  drawer.add(box(0.4, 0.05, 0.04, brass, { at: [0, 0, 0.46] }));
   r.add(
     box(1.55, 0.34, 1.05, enamel, { at: [0, 0.2, 0], cast: true }),
     box(1.62, 0.05, 1.12, brass, { at: [0, 0.03, 0] }),
@@ -157,7 +188,7 @@ function till(): THREE.Group {
     rod([[-0.52, 1.34, -0.14], [-0.4, 1.52, -0.14], [-0.16, 1.44, -0.14], [0, 1.6, -0.14], [0.16, 1.44, -0.14], [0.4, 1.52, -0.14], [0.52, 1.34, -0.14]], 0.03, brass, { cast: true }),
     rod([[0.72, 0.62, 0], [0.92, 0.7, 0], [0.98, 0.95, 0.05]], 0.028, brass),
     ball(0.075, matte('#5d1a26', { roughness: 0.3 }), { at: [0.98, 1.0, 0.05] }),
-    box(0.4, 0.05, 0.04, brass, { at: [0, 0.2, 0.54] }),
+    drawer,
   );
   for (let row = 0; row < 3; row++)
     for (let i = 0; i < 6; i++) {
@@ -170,17 +201,18 @@ function till(): THREE.Group {
       );
     }
   g.add(r);
-  return g;
+  return { group: g, drawer };
 }
 
-/** Scenery for now. The boss moves in during step 2. */
-function desk(): THREE.Group {
+function desk(): { group: THREE.Group; lamp: { light: THREE.PointLight; glow: THREE.Sprite } } {
   const g = new THREE.Group();
   g.position.set(6, 0, -1.4);
   g.add(
     box(3.5, 0.13, 1.6, woodLight, { at: [0, 1.92, 0], cast: true }),
     box(3.3, 0.24, 1.45, wood, { at: [0, 1.76, 0], cast: true }),
     box(1.0, 1.6, 1.3, wood, { at: [1.08, 0.85, 0], cast: true }),
+    // A back panel, so nobody has to see how a snail sits.
+    box(2.2, 1.5, 0.08, wood, { at: [-0.45, 0.92, -0.5] }),
   );
   for (const z of [-0.5, 0.5])
     g.add(turned([[0.06, 0], [0.11, 0.08], [0.06, 0.2], [0.09, 0.5], [0.12, 0.8], [0.07, 1.1], [0.1, 1.3], [0.06, 1.42], [0.11, 1.64]], wood, { at: [-1.45, 0, z], cast: true }));
@@ -188,12 +220,29 @@ function desk(): THREE.Group {
   for (let i = 0; i < 11; i++)
     g.add(box(0.72, 0.035, 0.9, paper, { at: [-1.05 + ((i * 5) % 4) * 0.025, 2.02 + i * 0.045, 0.05], rotate: [0, ((i * 3) % 5) * 0.07 - 0.14, 0], round: 0.01 }));
   g.add(
-    // An inkwell and quill, and a lamp that is off. The candles do the lighting.
-    turned([[0, 0], [0.15, 0], [0.17, 0.08], [0.1, 0.17], [0.07, 0.2], [0, 0.2]], enamel, { at: [-0.25, 1.99, 0.35], cast: true }),
-    rod([[-0.25, 2.12, 0.35], [-0.16, 2.45, 0.33], [0.05, 2.8, 0.3]], 0.016, paper),
-    turned([[0, 0], [0.26, 0], [0.24, 0.05], [0.06, 0.1], [0.035, 0.3], [0.035, 0.75], [0.05, 0.82]], brass, { at: [0.62, 1.99, -0.25], cast: true }),
-    turned([[0.42, 0], [0.4, 0.12], [0.26, 0.3], [0.1, 0.38], [0.04, 0.46]], enamel, { at: [0.62, 2.76, -0.25], cast: true }),
-    turned([[0, 0], [0.16, 0], [0.18, 0.34], [0.16, 0.34], [0.14, 0.05], [0, 0.05]], enamel, { at: [1.4, 1.99, 0.3], cast: true }),
+    // The ledger, an inkwell, a mug, and a lamp he only puts on to look round.
+    box(1.0, 0.05, 0.7, enamel, { at: [0.3, 2.0, 0.3], round: 0.01 }),
+    box(0.47, 0.07, 0.64, paper, { at: [0.06, 2.04, 0.3], rotate: [0, 0, 0.05], round: 0.02 }),
+    box(0.47, 0.07, 0.64, paper, { at: [0.54, 2.04, 0.3], rotate: [0, 0, -0.05], round: 0.02 }),
+    turned([[0, 0], [0.15, 0], [0.17, 0.08], [0.1, 0.17], [0.07, 0.2], [0, 0.2]], enamel, { at: [0.92, 1.99, 0.38], cast: true }),
+    turned([[0, 0], [0.26, 0], [0.24, 0.05], [0.06, 0.1], [0.035, 0.3], [0.035, 0.75], [0.05, 0.82]], brass, { at: [1.2, 1.99, -0.25], cast: true }),
+    turned([[0.42, 0], [0.4, 0.12], [0.26, 0.3], [0.1, 0.38], [0.04, 0.46]], enamel, { at: [1.2, 2.76, -0.25], cast: true }),
+    turned([[0, 0], [0.16, 0], [0.18, 0.34], [0.16, 0.34], [0.14, 0.05], [0, 0.05]], enamel, { at: [-0.45, 1.99, 0.42], cast: true }),
   );
-  return g;
+  const light = new THREE.PointLight('#ffd9a0', 0, 7, 1.8);
+  light.position.set(1.2, 2.62, 0.05);
+  const glow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: softDot([[0, 'rgba(255,236,196,0.95)'], [0.14, 'rgba(255,214,150,0.5)'], [0.45, 'rgba(255,180,104,0.14)'], [1, 'rgba(255,160,90,0)']]),
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+    }),
+  );
+  glow.position.set(1.2, 2.68, 0);
+  glow.scale.setScalar(3.4);
+  glow.renderOrder = 6;
+  g.add(light, glow);
+  return { group: g, lamp: { light, glow } };
 }

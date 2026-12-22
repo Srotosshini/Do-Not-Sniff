@@ -1,18 +1,23 @@
 import './style.css';
 import * as THREE from 'three';
+import { Sound } from './audio';
 import { ROOM, tuning } from './config';
 import { World, type Controls } from './game/world';
 import { Input } from './input';
 import { Hud } from './ui/hud';
 import { TuningPanel } from './ui/tuningPanel';
+import { BossView } from './view/boss';
 import { CandleView } from './view/candle';
 import { Effects } from './view/effects';
 import { MothView } from './view/moth';
 import { ShopView } from './view/shop';
 import { SIGN_FONT } from './view/shopArt';
 import { Stage } from './view/stage';
+import { TillView } from './view/till';
 
 const STEP = 1 / 120;
+/** Space starts a new shift, but not with the flap that was meant for the last one. */
+const RESTART_AFTER = 0.9;
 
 async function start(): Promise<void> {
   // The sign is painted onto a texture, so its font has to be ready first.
@@ -22,9 +27,13 @@ async function start(): Promise<void> {
   const shop = new ShopView();
   const candles = Array.from({ length: ROOM.candles }, (_, i) => new CandleView(i));
   const moth = new MothView();
+  const boss = new BossView();
+  const till = new TillView();
   const effects = new Effects();
-  stage.scene.add(shop.group, ...candles.map((c) => c.group), moth.group, effects.group);
+  stage.scene.add(shop.group, ...candles.map((c) => c.group), boss.group, till.group, moth.group, effects.group);
 
+  const sound = new Sound();
+  setUpSoundButton(sound);
   const input = new Input();
   // The panel loads any saved values, so it comes before the world.
   const panel = new TuningPanel({
@@ -41,12 +50,15 @@ async function start(): Promise<void> {
   let clock = 0;
   let sinceTrail = 0;
   let frames = 0;
+  let sinceOver = 0;
 
   function restart(): void {
     world.reset();
     previous = { x: world.moth.x, y: world.moth.y };
     leftover = 0;
+    sinceOver = 0;
     input.touched = false;
+    till.reset();
   }
 
   function handleEvents(): void {
@@ -57,9 +69,28 @@ async function start(): Promise<void> {
       } else if (e.type === 'singed') {
         moth.singe(Math.sign(world.moth.vx));
         effects.burst(world.moth.x, world.moth.y);
+      } else if (e.type === 'bell') {
+        till.arrive();
+        sound.bell();
+      } else if (e.type === 'sale') {
+        till.served();
+        shop.sale();
+        effects.coins(tuning.till.x, tuning.till.y - 1.5);
+        sound.sale();
+      } else if (e.type === 'walkedOut') {
+        till.walkedOut();
+      } else if (e.type === 'strike') {
+        sound.strike();
+      } else if (e.type === 'over') {
+        sound.over(e.result);
       }
     }
   }
+
+  // A hidden page stops drawing, which would leave him stuck on one note.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) sound.hum(false, 0);
+  });
 
   let pendingFlap = false;
 
@@ -86,8 +117,16 @@ async function start(): Promise<void> {
 
     // Without the keyboard the moth would drift into a flame by itself.
     const focused = document.hasFocus();
-    if (focused && input.touched) simulate(dt);
+    const running = focused && input.touched;
+    if (world.result) {
+      sinceOver += dt;
+      const { flap } = input.read();
+      if (flap && sinceOver > RESTART_AFTER) restart();
+    } else if (running) simulate(dt);
     handleEvents();
+    const humming = running && !world.result && !world.paused && world.boss.phase === 'working';
+    if (input.touched) sound.start();
+    sound.hum(humming, dt);
 
     const blend = leftover / STEP;
     const x = THREE.MathUtils.lerp(previous.x, world.moth.x, blend);
@@ -110,18 +149,31 @@ async function start(): Promise<void> {
     candles[frames++ % candles.length].refreshShadow();
     moth.update(world.moth, x, y, world.strongestPull() ?? world.nearestFlame()?.candle ?? null, world.candles, clock, dt);
     effects.update(world, x, y, clock, dt, stage.pixelsPerUnit);
-    shop.update(clock);
-    hud.update(world, focused);
+    // Before the first key he hums on screen, but time does not pass.
+    boss.update(world, humming || !input.touched, x, y, clock, dt);
+    till.update(world, clock, dt);
+    shop.update(clock, world.time / tuning.shift.length, boss.lamp, dt);
+    hud.update(world, focused, input.touched);
     panel.update(world, dt);
     stage.render(frame);
   });
 
-  if (import.meta.env.DEV) Object.assign(window, { game: { world, tuning, stage, input, moth } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { world, tuning, stage, input, moth, boss, till, sound } });
 }
 
 function nearestCandle({ candles, moth }: World): number {
   const distances = candles.map((c) => Math.hypot(c.x - moth.x, c.y - moth.y));
   return distances.indexOf(Math.min(...distances));
+}
+
+function setUpSoundButton(sound: Sound): void {
+  const button = document.getElementById('sound')!;
+  const show = () => (button.textContent = sound.muted ? 'Sound off' : 'Sound on');
+  button.addEventListener('click', () => {
+    sound.muted = !sound.muted;
+    show();
+  });
+  show();
 }
 
 function setUpPanelToggle(): void {

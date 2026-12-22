@@ -5,7 +5,7 @@
     <title>Do Not Sniff</title>
     <meta
       name="claude:search"
-      content="Do Not Sniff, a small 3D browser game prototype set in a dark, moonlit candle shop. The player flies a pale luna moth in a fake moustache and apron with W, A, S and D, fills a Bliss meter near candle flames, and flaps with Space to break free of their pull. A Tuning panel has live sliders for every value. Three.js arcade game, playtest build."
+      content="Do Not Sniff, a small 3D browser game prototype set in a dark, moonlit candle shop. The player flies a fluffy moth in a fake moustache and apron with W, A, S and D, fills a Bliss meter near candle flames before sunrise, and flaps with Space to break free of their pull. A snail boss hums at his desk and gives a strike to any moth not at the till when he turns round. Customers ring a bell. A Tuning panel has live sliders for every value. Three.js arcade game, playtest build."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
@@ -24,12 +24,26 @@
         >
           <i id="fill"></i>
         </div>
+        <span class="label">Strikes</span>
+        <span id="strikes" role="img" aria-label="0 strikes"></span>
+        <span class="label">Sunrise</span>
+        <span id="clock" role="timer">1:30</span>
       </header>
-      <div id="stage"><button id="focus" type="button" hidden>Click to play</button></div>
+      <div id="stage">
+        <p id="ready" hidden>Fly to start the shift</p>
+        <p id="caught" role="alert" hidden></p>
+        <section id="over" aria-labelledby="over-title" hidden>
+          <h1 id="over-title"></h1>
+          <p id="over-text"></p>
+          <button id="again" type="button">New shift</button>
+          <p id="over-key">or press Space</p>
+        </section>
+        <button id="focus" type="button" hidden>Click to play</button>
+      </div>
       <footer>
-        <p id="keys">WASD to fly, Space to flap</p>
+        <p id="keys">WASD to fly, Space to flap. When the humming stops, be at the till.</p>
+        <button id="sound" type="button"></button>
         <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">Tuning</button>
-        <p id="done" hidden><span id="done-text"></span> <button id="restart" type="button">Start over</button></p>
       </footer>
     </main>
     <aside id="panel" aria-label="Tuning"></aside>
