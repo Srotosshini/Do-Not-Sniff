@@ -200,6 +200,111 @@ export function glint(c: Ctx): void {
   c.fill();
 }
 
+/** Grows over the eye until there is nothing else left. */
+export function pupil(c: Ctx): void {
+  c.fillStyle = '#120a10';
+  c.beginPath();
+  c.arc(0, 0, 0.112, 0, 7);
+  c.fill();
+}
+
+/** The flame, as seen in the eye of someone who should know better. */
+export function reflection(c: Ctx): void {
+  const g = c.createRadialGradient(0, -0.02, 0, 0, 0, 0.07);
+  g.addColorStop(0, '#fff3c4');
+  g.addColorStop(0.5, '#ffb347');
+  g.addColorStop(1, '#ff7a2a');
+  c.fillStyle = g;
+  c.fill(new Path2D('M0 0.07 C0.034 0.03 0.036 -0.02 0.02 -0.042 C0.008 -0.056 -0.008 -0.056 -0.02 -0.042 C-0.036 -0.02 -0.034 0.03 0 0.07 Z'));
+}
+
+/** Very wide open, for lying with. The pupil is separate so it can dart about. */
+export function eyeWide(c: Ctx): void {
+  c.fillStyle = '#8a5648';
+  c.beginPath();
+  c.arc(0, 0, 0.15, 0, 7);
+  c.fill();
+  const g = c.createLinearGradient(0, 0.13, 0, -0.13);
+  g.addColorStop(0, '#e9d3c4');
+  g.addColorStop(0.35, '#fffaf0');
+  g.addColorStop(1, '#fff6e6');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, 0, 0.132, 0, 7);
+  c.fill();
+}
+
+export function pinpoint(c: Ctx): void {
+  c.fillStyle = '#7a452e';
+  c.beginPath();
+  c.arc(0, 0, 0.056, 0, 7);
+  c.fill();
+  c.fillStyle = '#1c0f14';
+  c.beginPath();
+  c.arc(0, 0, 0.037, 0, 7);
+  c.fill();
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.arc(-0.016, 0.019, 0.014, 0, 7);
+  c.fill();
+}
+
+/** Shut with joy. */
+export function eyeHappy(c: Ctx): void {
+  c.strokeStyle = '#4a2a28';
+  c.lineWidth = 0.034;
+  c.beginPath();
+  c.arc(0, -0.05, 0.1, Math.PI * 0.14, Math.PI * 0.86);
+  c.stroke();
+}
+
+/** Lips of someone who has never whistled before. */
+export function mouthWhistle(c: Ctx): void {
+  c.fillStyle = '#c98274';
+  c.beginPath();
+  c.ellipse(0, 0, 0.05, 0.056, 0, 0, 7);
+  c.fill();
+  c.fillStyle = '#4a1f28';
+  c.beginPath();
+  c.ellipse(0, 0, 0.026, 0.031, 0, 0, 7);
+  c.fill();
+}
+
+/** Trying to smile. Failing. */
+export function mouthGuilty(c: Ctx): void {
+  c.strokeStyle = '#5b2f30';
+  c.lineWidth = 0.026;
+  c.stroke(new Path2D('M-0.13 0.012 C-0.1 0.034 -0.075 0.03 -0.05 0.006 C-0.025 -0.018 0 -0.014 0.025 0.008 C0.05 0.03 0.08 0.028 0.13 -0.012'));
+}
+
+export function mouthHappy(c: Ctx): void {
+  c.fillStyle = '#7a3038';
+  c.fill(new Path2D('M-0.1 0.03 C-0.05 0.015 0.05 0.015 0.1 0.03 C0.09 -0.06 0.04 -0.09 0 -0.09 C-0.04 -0.09 -0.09 -0.06 -0.1 0.03 Z'));
+  c.fillStyle = '#e58a86';
+  c.fill(new Path2D('M-0.05 -0.06 C-0.02 -0.035 0.02 -0.035 0.05 -0.06 C0.03 -0.085 -0.03 -0.085 -0.05 -0.06 Z'));
+}
+
+/** Extra colour for the cheeks when it has been found out. */
+export function flush(c: Ctx): void {
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 0.16);
+  g.addColorStop(0, 'rgba(240,84,84,0.62)');
+  g.addColorStop(1, 'rgba(240,84,84,0)');
+  c.fillStyle = g;
+  c.fillRect(-0.16, -0.16, 0.32, 0.32);
+}
+
+export function sweat(c: Ctx): void {
+  const g = c.createLinearGradient(-0.05, 0.05, 0.05, -0.07);
+  g.addColorStop(0, '#f4fcff');
+  g.addColorStop(1, '#7dbbe8');
+  c.fillStyle = g;
+  c.fill(new Path2D('M0 0.11 C0.035 0.04 0.058 0 0.05 -0.035 C0.04 -0.08 -0.04 -0.08 -0.05 -0.035 C-0.058 0 -0.035 0.04 0 0.11 Z'));
+  c.fillStyle = 'rgba(255,255,255,0.9)';
+  c.beginPath();
+  c.arc(-0.018, -0.025, 0.013, 0, 7);
+  c.fill();
+}
+
 /** The same eye shut: a small contented curve. */
 export function eyeShut(c: Ctx): void {
   c.strokeStyle = '#4a2a28';

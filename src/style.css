@@ -164,6 +164,19 @@ button:focus-visible {
   background: radial-gradient(ellipse at 50% 48%, transparent 22%, rgb(128 16 26 / 0.6) 60%, transparent 98%);
 }
 
+/* The photograph being taken. */
+@media (prefers-reduced-motion: no-preference) {
+  #stage.struck canvas {
+    animation: flash 0.32s ease-out;
+  }
+}
+
+@keyframes flash {
+  from {
+    filter: brightness(2.6) saturate(0.4);
+  }
+}
+
 #caught,
 #ready {
   position: absolute;

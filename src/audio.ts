@@ -1,8 +1,10 @@
+import { tuning } from './config';
 import type { Result } from './game/world';
 
 /**
- * Only the sounds the rules depend on: the boss's hum (and its absence), the bell,
- * a sale, a strike and the end of a shift. All made here, no sound files.
+ * Everything you can hear, all made here with no sound files. The boss's hum comes
+ * first: the rules depend on noticing when it stops, so nothing else sits in its
+ * range for long.
  */
 
 /** His tune, as semitones above the lowest note and beats. It picks up where it was cut off. */
@@ -12,6 +14,14 @@ const TUNE: [number, number][] = [
   [3, 2], [5, 1], [7, 2], [10, 1], [8, 1], [7, 1], [5, 1], [7, 3],
   [5, 2], [3, 1], [2, 2], [-1, 1], [0, 3], [0, 3],
 ];
+/** A tune for someone with nothing to hide. Semitones and beats, null to breathe in. */
+const INNOCENT: [number | null, number][] = [
+  [0, 1], [4, 1], [7, 1], [12, 2], [9, 1], [7, 2], [null, 1], [7, 1], [9, 1], [7, 1], [4, 2], [2, 1], [0, 2], [null, 1],
+  [2, 1], [4, 1], [5, 1], [9, 2], [7, 1], [4, 1], [1, 1], [2, 3], [null, 2],
+];
+const WHISTLE = 1174.7;
+const WHISTLE_BEAT = 0.115;
+
 const LOWEST = 174.6;
 const BEAT = 0.3;
 /** Under everything else, so a bell or a strike always cuts through. */
@@ -26,6 +36,14 @@ export class Sound {
   private note = 0;
   private noteLeft = 0;
   private humming = false;
+  private choir!: { gain: GainNode; brightness: AudioParam };
+  private whistle!: { gain: GainNode; pitch: AudioParam; air: AudioParam };
+  private hiss!: AudioBuffer;
+  private bar = 0;
+  private barLeft = 0;
+  private heartIn = 0;
+  private strokes = 0;
+  private struck = 0;
   private silent = false;
 
   constructor() {
@@ -64,6 +82,11 @@ export class Sound {
     const limit = ctx.createDynamicsCompressor();
     this.out.connect(limit).connect(ctx.destination);
     this.voice = this.makeVoice(ctx);
+    this.hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const samples = this.hiss.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    this.choir = this.makeChoir(ctx);
+    this.whistle = this.makeWhistle(ctx);
   }
 
   /** A closed-mouth hum: buzzing cords, a dull filter, a slow wobble. */
@@ -98,6 +121,178 @@ export class Sound {
     });
     dull.connect(nose).connect(gain).connect(this.out);
     return { gain, pitches };
+  }
+
+  /** What a flame sounds like to a moth. High up, well clear of the hum. */
+  private makeChoir(ctx: BaseAudioContext) {
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const throat = ctx.createBiquadFilter();
+    throat.type = 'bandpass';
+    throat.frequency.value = 900;
+    throat.Q.value = 0.7;
+    [523.3, 659.3, 784, 1046.5, 1318.5].forEach((hz, i) => {
+      for (const detune of [-9, 8]) {
+        const singer = ctx.createOscillator();
+        singer.type = 'sawtooth';
+        singer.frequency.value = hz;
+        singer.detune.value = detune + i;
+        const wobble = ctx.createOscillator();
+        wobble.frequency.value = 4.6 + i * 0.37 + detune * 0.02;
+        const depth = ctx.createGain();
+        depth.gain.value = 9;
+        wobble.connect(depth).connect(singer.detune);
+        const share = ctx.createGain();
+        share.gain.value = 0.5 / (1 + i * 0.35);
+        singer.connect(share).connect(throat);
+        singer.start();
+        wobble.start();
+      }
+    });
+    throat.connect(gain).connect(this.out);
+    return { gain, brightness: throat.frequency };
+  }
+
+  private makeWhistle(ctx: BaseAudioContext) {
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const lips = ctx.createOscillator();
+    lips.frequency.value = WHISTLE;
+    // Nerves.
+    const nerves = ctx.createOscillator();
+    nerves.frequency.value = 7.3;
+    const depth = ctx.createGain();
+    depth.gain.value = 26;
+    nerves.connect(depth).connect(lips.detune);
+    const breath = ctx.createBufferSource();
+    breath.buffer = this.hiss;
+    breath.loop = true;
+    const narrow = ctx.createBiquadFilter();
+    narrow.type = 'bandpass';
+    narrow.frequency.value = WHISTLE;
+    narrow.Q.value = 7;
+    const air = ctx.createGain();
+    air.gain.value = 0.55;
+    lips.connect(gain);
+    breath.connect(narrow).connect(air).connect(gain);
+    gain.connect(this.out);
+    lips.start();
+    nerves.start();
+    breath.start();
+    return { gain, pitch: lips.frequency, air: narrow.frequency };
+  }
+
+  /** Called every frame with how tempted the moth is, and whether it is pretending to work. */
+  perform(craving: number, working: boolean, dt: number): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Swells slowly, and is snatched away.
+    const swell = craving < 0.05 ? 0 : 0.056 * craving ** 1.6;
+    this.choir.gain.gain.setTargetAtTime(swell, now, swell > 0 ? 0.12 : 0.05);
+    this.choir.brightness.setTargetAtTime(700 + craving * 900, now, 0.2);
+
+    this.heartIn -= dt;
+    if (craving > 0.35 && this.heartIn <= 0) {
+      this.heartIn = 1.05 - craving * 0.62;
+      this.tone(74, 0, 0.16, 0.55 * craving, 'sine', 46);
+      this.tone(64, 0.13, 0.18, 0.42 * craving, 'sine', 40);
+    }
+
+    if (!working) {
+      this.whistle.gain.gain.setTargetAtTime(0, now, 0.012);
+      this.barLeft = 0;
+      this.strokes = 0;
+      return;
+    }
+    this.barLeft -= dt;
+    if (this.barLeft <= 0) {
+      const [step, beats] = INNOCENT[this.bar];
+      this.bar = (this.bar + 1) % INNOCENT.length;
+      this.barLeft += beats * WHISTLE_BEAT;
+      if (step !== null) {
+        const hz = WHISTLE * 2 ** (step / 12);
+        this.whistle.pitch.setTargetAtTime(hz, now, 0.018);
+        this.whistle.air.setTargetAtTime(hz, now, 0.018);
+      }
+      this.whistle.gain.gain.setTargetAtTime(step === null ? 0 : 0.03, now, 0.012);
+      if (step !== null) this.whistle.gain.gain.setTargetAtTime(0.085, now + 0.02, 0.02);
+    }
+    this.strokes += dt * tuning.comedy.typingSpeed;
+    for (; this.strokes >= 1; this.strokes--) {
+      this.rush(Math.random() * 0.03, 0.03, 0.2 + Math.random() * 0.16, 'bandpass', 1500 + Math.random() * 1900, 2.2);
+      if (++this.struck % 24 === 0) this.ding(2093, 0, 0.12, 0.5);
+    }
+  }
+
+  /** A burst of air: anything from a key press to a gust. */
+  private rush(at: number, seconds: number, level: number, type: BiquadFilterType, hz: number, q = 0.8, slideTo = hz): void {
+    const { ctx } = this;
+    if (!ctx) return;
+    const start = ctx.currentTime + at;
+    const air = ctx.createBufferSource();
+    air.buffer = this.hiss;
+    air.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(hz, start);
+    if (slideTo !== hz) filter.frequency.exponentialRampToValueAtTime(slideTo, start + seconds);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(level, start + Math.min(0.012, seconds * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0005, start + seconds);
+    air.connect(filter).connect(gain).connect(this.out);
+    air.start(start, Math.random() * 0.9);
+    air.stop(start + seconds + 0.02);
+  }
+
+  flap(): void {
+    this.rush(0, 0.26, 2.4, 'bandpass', 900, 0.7, 170);
+    this.tone(210, 0, 0.12, 0.4, 'triangle', 80);
+  }
+
+  puff(): void {
+    this.rush(0.03, 0.32, 0.3, 'highpass', 1700, 0.5, 5200);
+  }
+
+  relight(): void {
+    this.rush(0, 0.22, 0.75, 'bandpass', 700, 1.2, 3000);
+  }
+
+  /** A sizzle, and a small noise from the moth. */
+  singe(): void {
+    this.rush(0, 0.75, 0.42, 'highpass', 3400, 0.6, 6500);
+    this.tone(720, 0.01, 0.1, 0.34, 'triangle', 1650);
+    this.tone(1650, 0.1, 0.24, 0.3, 'triangle', 560);
+  }
+
+  bump(speed: number): void {
+    this.tone(230, 0, 0.13, Math.min(0.8, speed * 0.075), 'sine', 95);
+  }
+
+  /** A moustache going back where it belongs. */
+  pat(): void {
+    this.rush(0, 0.05, 1.5, 'bandpass', 1300, 1.4, 600);
+    this.tone(300, 0, 0.08, 0.5, 'sine', 170);
+  }
+
+  /** An old chair, turning. */
+  creak(seconds: number): void {
+    const clicks = 17;
+    for (let i = 0; i < clicks; i++) {
+      const share = i / clicks;
+      this.rush(share ** 0.8 * seconds, 0.035, 2.2 * Math.sin(Math.PI * (share * 0.9 + 0.08)), 'bandpass', 420 + 340 * Math.sin(share * 2.6), 9);
+    }
+  }
+
+  /** The boss, returning to his figures. */
+  sigh(): void {
+    this.rush(0.1, 1.1, 0.4, 'bandpass', 760, 1.6, 260);
+    this.tone(150, 0.12, 0.8, 0.09, 'triangle', 98);
+  }
+
+  grumble(): void {
+    [150, 168, 130].forEach((hz, i) => this.tone(hz, i * 0.15, 0.16, 0.34, 'triangle', hz * 0.86));
   }
 
   /** Called every frame. The hum must die the instant he stops, because that is the warning. */

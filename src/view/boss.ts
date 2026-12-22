@@ -3,9 +3,9 @@ import { tuning } from '../config';
 import type { Boss } from '../game/boss';
 import type { World } from '../game/world';
 import * as art from './bossArt';
+import { Notes } from './notes';
 import { card } from './paint';
 import { candleWarmth, puppetPart, type Part } from './puppet';
-import { note } from './tillArt';
 
 /** Just behind the desk. The desk hides him from the waist down. */
 const AT = { x: 5.75, y: 2.02, z: -2.3 };
@@ -68,8 +68,7 @@ export class BossView {
   private warmth = 0;
   private blinkIn = 3;
 
-  private readonly notes: { mesh: Part; age: number; x: number; y: number; vy: number; dropped: boolean }[] = [];
-  private noteIn = 0;
+  private readonly notes = new Notes(1, 0.95, '#ffffff');
 
   constructor() {
     const part = (picture: ReturnType<typeof card>, order: number, shadow = false) => {
@@ -104,13 +103,7 @@ export class BossView {
     this.puppet.add(this.shell, this.torso);
     this.puppet.position.set(AT.x, AT.y, AT.z);
     this.group.add(this.puppet);
-
-    for (let i = 0; i < 6; i++) {
-      const mesh = puppetPart(card([-0.36, -0.36, 0.36, 0.36], (c) => note(c, i % 2 === 0), { detail: 200 }), 8, { onTop: true });
-      mesh.visible = false;
-      this.group.add(mesh);
-      this.notes.push({ mesh, age: 9, x: 0, y: 0, vy: 0, dropped: false });
-    }
+    this.group.add(this.notes.group);
   }
 
   update(world: World, humming: boolean, x: number, y: number, time: number, dt: number): void {
@@ -158,7 +151,7 @@ export class BossView {
     this.tone.copy(DARK).lerp(WARM, this.warmth).lerp(LAMP, this.lamp * 0.85);
     for (const m of this.materials) m.color.copy(this.tone);
 
-    this.sing(working, face, dt);
+    this.notes.update(working ? { x: SEEN.x + 1.25 * face, y: SEEN.y + 0.2, drift: 0.55 } : null, dt);
   }
 
   /** 1 faces his desk, -1 faces the shop. */
@@ -169,33 +162,5 @@ export class BossView {
     // Slow to start, as anyone would be by this hour.
     const turned = -Math.cos(Math.PI * share ** 1.5);
     return boss.phase === 'turning' ? -turned : turned;
-  }
-
-  /** Notes drift up while he hums. The moment he stops, they fall. */
-  private sing(working: boolean, face: number, dt: number): void {
-    this.noteIn -= dt;
-    if (working && this.noteIn <= 0) {
-      this.noteIn = 0.95;
-      const n = this.notes.reduce((a, b) => (b.age > a.age ? b : a));
-      Object.assign(n, { age: 0, x: SEEN.x + 1.25 * face + Math.random() * 0.35, y: SEEN.y + 0.2, vy: 0.85, dropped: false });
-    }
-    for (const n of this.notes) {
-      n.age += dt;
-      if (!working && !n.dropped && n.age < 2.6) {
-        n.dropped = true;
-        n.age = 0;
-        n.vy = 0;
-      }
-      if (n.dropped) n.vy -= 16 * dt;
-      n.y += n.vy * dt;
-      const life = n.dropped ? 0.7 : 2.6;
-      n.mesh.visible = n.age < life;
-      if (!n.mesh.visible) continue;
-      const v = n.age / life;
-      n.mesh.position.set(n.x + (n.dropped ? 0 : Math.sin(n.age * 3) * 0.14 + v * 0.55), n.y, 0);
-      n.mesh.rotation.z = n.dropped ? n.age * 3 : Math.sin(n.age * 3.4) * 0.22;
-      n.mesh.scale.setScalar(0.75 + 0.25 * Math.min(1, n.age * 5));
-      n.mesh.material.opacity = Math.min(1, n.age * 6 + (n.dropped ? 1 : 0)) * (1 - v ** 3);
-    }
   }
 }

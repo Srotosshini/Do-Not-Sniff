@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ROOM } from '../config';
 import { card, softDot, type Card } from './paint';
+import { Register } from './register';
 import { ball, box, matte, mesh, rod, turned } from './shapes';
 import * as art from './shopArt';
 import { BACK_Z, FRONT_Z } from './stage';
@@ -22,16 +23,15 @@ export class ShopView {
   private readonly mists: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; speed: number; opacity: number }[] = [];
   private readonly beams: THREE.MeshBasicMaterial;
   private readonly dawn: THREE.MeshBasicMaterial;
-  private readonly drawer: THREE.Object3D;
+  readonly register: Register;
   private readonly lamp: { light: THREE.PointLight; glow: THREE.Sprite };
-  private drawerOut = 0;
 
   /** Create after the sign font has loaded. */
   constructor() {
     this.dawn = this.shell();
     const counter = till();
     const bossDesk = desk();
-    this.drawer = counter.drawer;
+    this.register = counter.register;
     this.lamp = bossDesk.lamp;
     this.group.add(sign(), rafters(), counter.group, bossDesk.group);
 
@@ -59,18 +59,11 @@ export class ShopView {
     this.flat(card([-13, -4.5, 13, 13.5], art.foreground, { detail: 78, blur: 3 }), [0, 0, FRONT_Z], 9);
   }
 
-  /** The till drawer shoots out for a sale. */
-  sale(): void {
-    this.drawerOut = 1;
-  }
-
   /** `night` runs from 0 at the start of the shift to 1 at sunrise. `lamp` is the boss's, 0 or 1. */
-  update(time: number, night: number, lamp: number, dt: number): void {
+  update(time: number, night: number, lamp: number): void {
     const dawn = THREE.MathUtils.smoothstep(night, 0.45, 1);
     this.dawn.opacity = dawn;
     this.beams.color.copy(MOONLIGHT).lerp(SUNLIGHT, dawn);
-    this.drawerOut = Math.max(0, this.drawerOut - dt * 1.6);
-    this.drawer.position.z = 0.1 + 0.55 * Math.sin(Math.PI * Math.min(1, this.drawerOut) ** 2);
     this.lamp.light.intensity = lamp * 14;
     this.lamp.glow.material.opacity = lamp;
     for (const m of this.mists) {
@@ -159,7 +152,7 @@ function rafters(): THREE.Group {
   return g;
 }
 
-function till(): { group: THREE.Group; drawer: THREE.Object3D } {
+function till(): { group: THREE.Group; register: Register } {
   const g = new THREE.Group();
   g.position.set(-6.2, 0, -1.35);
   g.add(
@@ -172,36 +165,11 @@ function till(): { group: THREE.Group; drawer: THREE.Object3D } {
     g.add(box(0.78, 1.25, 0.06, woodLight, { at: [x, 1.0, 0.7] }), box(0.6, 1.05, 0.06, wood, { at: [x, 1.0, 0.72] }), ball(0.045, brass, { at: [x, 1.0, 0.78] }));
   }
 
-  // A grand old cash register.
-  const r = new THREE.Group();
   // Right under where the moth works.
-  r.position.set(-0.55, 2.12, 0.1);
-  const drawer = box(1.3, 0.22, 0.9, wood, { at: [0, 0.2, 0.1], cast: true });
-  drawer.add(box(0.4, 0.05, 0.04, brass, { at: [0, 0, 0.46] }));
-  r.add(
-    box(1.55, 0.34, 1.05, enamel, { at: [0, 0.2, 0], cast: true }),
-    box(1.62, 0.05, 1.12, brass, { at: [0, 0.03, 0] }),
-    box(1.62, 0.05, 1.12, brass, { at: [0, 0.38, 0] }),
-    mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.36, 32, 1, false, 0, Math.PI), enamel, { at: [0, 0.4, -0.12], rotate: [0, 0, Math.PI / 2], cast: true }),
-    box(1.0, 0.36, 0.2, enamel, { at: [0, 1.16, -0.14], cast: true }),
-    box(0.8, 0.2, 0.03, matte('#c9b98f', { emissive: '#c9a45c', emissiveIntensity: 0.25 }), { at: [0, 1.16, -0.03] }),
-    rod([[-0.52, 1.34, -0.14], [-0.4, 1.52, -0.14], [-0.16, 1.44, -0.14], [0, 1.6, -0.14], [0.16, 1.44, -0.14], [0.4, 1.52, -0.14], [0.52, 1.34, -0.14]], 0.03, brass, { cast: true }),
-    rod([[0.72, 0.62, 0], [0.92, 0.7, 0], [0.98, 0.95, 0.05]], 0.028, brass),
-    ball(0.075, matte('#5d1a26', { roughness: 0.3 }), { at: [0.98, 1.0, 0.05] }),
-    drawer,
-  );
-  for (let row = 0; row < 3; row++)
-    for (let i = 0; i < 6; i++) {
-      const a = 0.55 + row * 0.27;
-      r.add(
-        mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.05, 14), row === 2 ? brass : paper, {
-          at: [-0.46 + i * 0.184, 0.4 + Math.sin(a) * 0.68, -0.12 + Math.cos(a) * 0.68],
-          rotate: [Math.PI / 2 - a, 0, 0],
-        }),
-      );
-    }
-  g.add(r);
-  return { group: g, drawer };
+  const register = new Register(wood, brass, enamel, paper);
+  register.group.position.set(-0.55, 2.12, 0.1);
+  g.add(register.group);
+  return { group: g, register };
 }
 
 function desk(): { group: THREE.Group; lamp: { light: THREE.PointLight; glow: THREE.Sprite } } {

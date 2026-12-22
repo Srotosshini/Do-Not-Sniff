@@ -69,7 +69,7 @@ export const SPEC = {
   shift: {
     length: s(90, 20, 240, 5, 'Until sunrise'),
     strikes: s(3, 1, 9, 1, 'Strikes allowed', 'The last one ends the shift.'),
-    strikePause: s(1.3, 0, 4, 0.1, 'Pause on a strike', 'Everything stops for this long.'),
+    strikePause: s(2.6, 0, 6, 0.1, 'Freeze on a strike', 'Everything stops for this long, while the camera creeps in.'),
   },
   boss: {
     workMin: s(7, 1, 30, 0.5, 'Hums at least'),
@@ -87,6 +87,13 @@ export const SPEC = {
     gapMin: s(13, 1, 60, 1, 'Next bell after'),
     gapMax: s(20, 1, 60, 1, 'and at most'),
     patience: s(6, 1, 20, 0.5, 'Waits for', 'Then the boss turns around early.'),
+  },
+  comedy: {
+    peelTime: s(4, 0.5, 15, 0.25, 'Moustache lasts', 'Seconds right beside a flame until it hangs by one tip.'),
+    pupils: s(1.4, 1, 2, 0.02, 'Eye growth'),
+    tremble: s(0.035, 0, 0.15, 0.005, 'Trembling'),
+    typingSpeed: s(19, 2, 40, 1, 'Typing speed', 'Keystrokes per second, for each paw.'),
+    zoom: s(3.4, 1, 6, 0.1, 'Guilty close-up'),
   },
   // Keep neighbours about 3.7 apart or more. Closer than that and the moth can
   // hover between two flames whose pulls cancel out, and never needs to flap.
@@ -116,6 +123,7 @@ export const GROUP_LABELS: Record<keyof typeof SPEC, string> = {
   boss: 'Boss',
   till: 'Till',
   customer: 'Customers',
+  comedy: 'Comedy',
   layout: 'Candle positions',
 };
 

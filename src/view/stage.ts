@@ -24,6 +24,7 @@ export class Stage {
   readonly renderer: THREE.WebGLRenderer;
 
   private pixelRatio = Math.min(window.devicePixelRatio, 2);
+  private zoom = 1;
   private slowFrames = 0;
   private frames = 0;
 
@@ -54,7 +55,29 @@ export class Stage {
   /** Pixels covered by one unit at a distance of one, for sizing dust and smoke. */
   get pixelsPerUnit(): number {
     const height = this.renderer.domElement.height;
-    return height / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    return (this.zoom * height) / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+  }
+
+  /**
+   * Enlarges the picture around a spot on the moth's plane. The camera itself stays
+   * put, so nothing in the room shifts: it is a push in on a still photograph.
+   */
+  closeUp(x: number, y: number, zoom: number): void {
+    if (zoom < 1.002) {
+      if (this.zoom !== 1) this.camera.clearViewOffset();
+      this.zoom = 1;
+      return;
+    }
+    this.zoom = zoom;
+    const w = Math.max(1, this.host.clientWidth);
+    const h = Math.max(1, this.host.clientHeight);
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * CAMERA_Z;
+    // Slides from the middle of the shop to the spot, and never past the edge of the picture.
+    const reach = 1 - 1 / zoom;
+    const slide = Math.min(1, reach * 1.6);
+    const cx = THREE.MathUtils.clamp((x / (half * this.camera.aspect)) * slide, -reach, reach);
+    const cy = THREE.MathUtils.clamp(((y - CAMERA_Y) / half) * slide, -reach, reach);
+    this.camera.setViewOffset(w * zoom, h * zoom, ((cx + 1) / 2) * w * zoom - w / 2, ((1 - cy) / 2) * h * zoom - h / 2, w, h);
   }
 
   /** The camera never moves. It only zooms so the whole front of the shop fits. */

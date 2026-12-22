@@ -27,8 +27,8 @@ export class Hud {
     this.focus.addEventListener('click', () => window.focus());
   }
 
-  /** `started` is false until the first key of a shift. */
-  update(world: World, focused: boolean, started: boolean): void {
+  /** `started` is false until the first key of a shift. `summary` is when to show how it went. */
+  update(world: World, focused: boolean, started: boolean, summary: boolean): void {
     const { result, boss } = world;
     this.focus.hidden = focused || result !== null;
     this.ready.hidden = started || !focused || result !== null;
@@ -73,9 +73,9 @@ export class Hud {
       this.caught.textContent = `Strike ${inWords(world.strikes)}`;
     }
 
-    if (this.over.hidden === (result !== null)) {
-      this.over.hidden = result === null;
-      if (result) this.sumUp(world);
+    if (this.over.hidden === summary) {
+      this.over.hidden = !summary;
+      if (summary) this.sumUp(world);
     }
   }
 

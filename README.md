@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-`npm test` checks the rules. `npm run build` makes a static site in `dist`, and
+`npm test` checks the rules and the moth's moods. `npm run build` makes a static site in `dist`, and
 `npm run build:single` makes one shareable HTML file in `dist-single`.
 
 ## Controls
@@ -31,8 +31,9 @@ in the browser. "Copy my changes" gives you only what differs from the file.
 - `src/config.ts`: all tuning values
 - `src/game/`: the rules, with no rendering in them. `world.ts` runs the shift,
   `boss.ts` and `customer.ts` hold their timing
-- `src/audio.ts`: the hum, bell, sale and strike, all synthesised
-- `src/view/`: the shop, till, candles, moth, boss and effects
+- `src/audio.ts`: every sound, all synthesised
+- `src/view/`: the shop, till, candles, moth, boss and effects. `mood.ts` works out
+  how the moth feels, which its acting and the sound both follow
 - `src/view/*Art.ts`: everything painted by hand, part by part
 - `src/ui/`: Bliss, time, strikes and the Tuning panel
 
@@ -47,5 +48,5 @@ obviously fake.
 
 - [x] 1. Moth, candles, Bliss, growing pull and flap
 - [x] 2. Boss, till, bell, strikes, win and lose
-- [ ] 3. Comedy animations and sound
+- [x] 3. Comedy animations and sound
 - [ ] 4. Lies and paperwork
